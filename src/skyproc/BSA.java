@@ -337,8 +337,12 @@ public class BSA {
         }
         return null;
     }
-
+    
     static void loadPluginLoadOrder() {
+        loadPluginLoadOrder(new SPImporter());
+    }
+
+    static void loadPluginLoadOrder(SPImporter importer) {
         if (pluginsLoaded) {
             return;
         }
@@ -346,7 +350,7 @@ public class BSA {
             SPGlobal.logSpecial(LogTypes.BSA, header, "Loading in active plugin BSA headers.");
         }
         try {
-            ArrayList<ModListing> activeMods = SPImporter.getActiveModList();
+            ArrayList<ModListing> activeMods = importer.getActiveModList();
             for (ModListing m : activeMods) {
                 if (!pluginLoadOrder.containsKey(m)) {
                     BSA bsa = getBSA(m);
@@ -361,8 +365,12 @@ public class BSA {
 
         pluginsLoaded = true;
     }
-
+    
     static void loadResourceLoadOrder() {
+        loadResourceLoadOrder(new SPImporter());
+    }
+
+    static void loadResourceLoadOrder(SPImporter importer) {
         if (resourceLoadOrder != null) {
             return;
         }
@@ -482,7 +490,7 @@ public class BSA {
             }
 
             // Get BSAs loaded from all active pluging's plugin.ini files
-            ArrayList<ModListing> activeMods = SPImporter.getActiveModList();
+            ArrayList<ModListing> activeMods = importer.getActiveModList();
             for (ModListing m : activeMods) {
                 File pluginIni = new File(SPGlobal.pathToDataFixed + Ln.changeFileTypeTo(m.print(), "ini"));
                 if (pluginIni.exists()) {
@@ -758,19 +766,27 @@ public class BSA {
     }
 
     static ArrayList<BSA> getResourceBSAa() {
-        loadResourceLoadOrder();
+        return getResourceBSAa(new SPImporter());
+    }
+    
+    static ArrayList<BSA> getResourceBSAa(SPImporter importer) {
+        loadResourceLoadOrder(importer);
         ArrayList<BSA> resources = new ArrayList<>(resourceLoadOrder.size());
         resources.addAll(resourceLoadOrder);
         return resources;
     }
-
+    
     static ArrayList<BSA> getPluginBSAs() {
-        loadPluginLoadOrder();
+        return getPluginBSAs(new SPImporter());
+    }
+
+    static ArrayList<BSA> getPluginBSAs(SPImporter importer) {
+        loadPluginLoadOrder(importer);
         ArrayList<BSA> resources = new ArrayList<>(pluginLoadOrder.size());
         resources.addAll(pluginLoadOrder.values());
         return resources;
     }
-
+    
     /**
      * Returns BSA object associated with modlisting, or null if there is none.
      *

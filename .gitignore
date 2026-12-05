@@ -33,4 +33,8 @@ dist/
 nbdist/
 .nb-gradle/
 
+/SkyProcDebug/*
+/Files/PluginsListLocation.txt
+/*.esp
+
 # End of https://www.gitignore.io/api/java,netbeans

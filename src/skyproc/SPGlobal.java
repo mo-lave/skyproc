@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import lev.Ln;
 import lev.debug.LDebug;
 import skyproc.gui.SUMGUI;
+import java.nio.file.Files;
 import java.nio.file.FileSystems;
+import java.nio.file.Paths;
 
 /**
  * Global variables/settings of SkyProc.
@@ -43,9 +45,28 @@ public class SPGlobal {
      * subfolder of "Data/". (ex "Data/SkyProc Patchers/My SkyProc Patcher/My
      * Patcher.jar")
      */
-    //public static String pathToData = "..\\..\\";
-    public static final String pathToData = FileSystems.getDefault().getPath("..\\..\\").toAbsolutePath().normalize().toString();
+    
+    private static String defaultDataLocation = "..\\..";
+    public static final String pathToData = FileSystems.getDefault().getPath(defaultDataLocation).toAbsolutePath().normalize().toString();
     public static String pathToDataFixed = (pathToData.endsWith("\\") ? pathToData : pathToData + "\\");
+    /**
+     * Path to the Data/ folder to look for plugins to import/export.<br><br> If
+     * the patch is outside the game installation folder structure, this method will
+     * attempt to locate the game.
+     */
+    public static String getDataLocation() {
+        final var defaultLocation = defaultDataLocation;
+        var file = new File(Paths.get(defaultLocation, "Skyrim.esm").toString());
+        if (file.exists()) {
+            return defaultLocation;
+        }
+        return Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "common", "Skyrim Special Edition", "Data").toString();
+    }
+
+    private static String getMachineUserHomeLocation() {
+        return System.getProperty("user.home");
+    }
+    
     /**
      * A default path to "internal files". This is currently only used for
      * saving custom path information for Skyrim.ini and plugins.txt. This can
@@ -58,6 +79,10 @@ public class SPGlobal {
      * give the users of your program ability to adjust this setting.
      */
     public static Language language = Language.English;
+
+    private static String tryGetSkyrimAppDataLinux() {
+        return Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser", "Appdata", "Local").toString();
+    }
 
     /**
      *
@@ -118,8 +143,7 @@ public class SPGlobal {
      */
     public static File getSkyProcDocuments() throws FileNotFoundException, IOException {
         if (skyProcDocuments == null) {
-            File myDocs = SPGlobal.getMyDocumentsSkyrimFolder();
-            skyProcDocuments = new File(myDocs.getPath() + "\\SkyProc\\");
+            skyProcDocuments = new File(getMyDocumentsPath() + "\\SkyProc\\");
             skyProcDocuments.mkdirs();
         }
         return skyProcDocuments;
@@ -307,8 +331,7 @@ public class SPGlobal {
      * @throws IOException
      */
     static public File getSkyrimINI() throws FileNotFoundException, IOException {
-        File myDocuments = Ln.getMyDocuments();
-        File ini = new File(myDocuments.getPath() + "//My Games//Skyrim Special Edition//Skyrim.ini");
+        File ini = new File(getMyDocumentsPath() + "//My Games//Skyrim Special Edition//Skyrim.ini");
 
         // See if there's a manual override
         File override = new File(SPGlobal.pathToInternalFiles + "Skyrim-INI-Location.txt");
@@ -332,6 +355,15 @@ public class SPGlobal {
         }
         return ini;
     }
+
+    private static String getMyDocumentsPath() {
+        var gameCompatibilityUserPath = Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser");
+        if (Files.exists(gameCompatibilityUserPath)) {
+            return Paths.get(gameCompatibilityUserPath.toString(), "My Documents").toString();
+        }
+        File myDocuments = Ln.getMyDocuments();
+        return myDocuments.getPath();
+    }
     static String appDataFolder;
 
     /**
@@ -339,9 +371,14 @@ public class SPGlobal {
      * @return Path to the skyrim local application data folder.
      * @throws IOException
      */
-    static public String getSkyrimAppData() throws IOException {
+    static public String getSkyrimAppData() throws IOException {        
         if (appDataFolder == null) {
             appDataFolder = System.getenv("LOCALAPPDATA");
+            
+            // If Linux
+            if (appDataFolder == null) {
+                appDataFolder = tryGetSkyrimAppDataLinux();
+            }
 
             // If XP
             if (appDataFolder == null) {
@@ -379,7 +416,11 @@ public class SPGlobal {
      * @throws IOException
      */
     static public String getPluginsTxt() throws FileNotFoundException, IOException {
-        String pluginsFile = getSkyrimAppData() + "\\plugins.txt";
+        return getPluginsTxt(getSkyrimAppData());
+    }
+    
+    static public String getPluginsTxt(String skyrimProfileLocation) throws FileNotFoundException, IOException {
+        String pluginsFile = Paths.get(skyrimProfileLocation, "plugins.txt").toString();
         File pluginListPath = new File(pluginsFile);
         if (!pluginListPath.exists()) {
             SPGlobal.logMain(header, SPGlobal.gameName + " Plugin file location wrong. Locating manually.");

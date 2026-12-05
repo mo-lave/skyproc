@@ -75,19 +75,22 @@ public class SUMprogram implements SUM {
 	for (String s : args) {
 	    argsList.add(s.toUpperCase());
 	}
+        var gameProfileArgPathIndex = argsList.indexOf("-P");
+        var gameProfileArgPath = (gameProfileArgPathIndex != - 1) ? argsList.get(gameProfileArgPathIndex + 1) : null;
+        var tester = new SkyProcTester(gameProfileArgPath);
 	if (argsList.contains("-TESTCOPY")) {
             SPGlobal.forceValidateMode = true;
-	    SkyProcTester.runTests(3);
+	    tester.runTests(3);
 	    return false;
 	}
 	if (argsList.contains("-TESTIMPORT")) {
             SPGlobal.forceValidateMode = true;
-	    SkyProcTester.runTests(2);
+	    tester.runTests(2);
 	    return false;
 	}
 	if (argsList.contains("-TEST")) {
             SPGlobal.forceValidateMode = true;
-	    SkyProcTester.runTests(1);
+	    tester.runTests(1);
 	    return false;
 	}
 	if (argsList.contains("-EMBEDDEDSCRIPTGEN")) {

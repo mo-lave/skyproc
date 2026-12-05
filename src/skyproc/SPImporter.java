@@ -2,6 +2,7 @@ package skyproc;
 
 import java.io.*;
 import java.nio.ByteBuffer;
+import java.nio.file.Paths;
 import java.util.*;
 import java.util.zip.DataFormatException;
 import lev.*;
@@ -23,6 +24,8 @@ public class SPImporter {
     private static String header = "Importer";
     private static String debugPath = "Mod Import/";
 
+    private String modManagerProfileLocation;
+
     /**
      * A placeholder constructor not meant to be called.<br> An SPImporter
      * object should only be instantiated as an extended class that overrides
@@ -40,6 +43,10 @@ public class SPImporter {
      */
     static public void runBackgroundImport() {
         (new Thread(new StartImportThread())).start();
+    }
+
+    SPImporter(String modOrganizerProfileLocation) {
+        this.modManagerProfileLocation = modOrganizerProfileLocation;
     }
 
     private static class StartImportThread implements Runnable {
@@ -69,13 +76,13 @@ public class SPImporter {
      * data folder.
      * @throws java.io.IOException
      */
-    static public ArrayList<ModListing> getActiveModList() throws java.io.IOException {
+    public ArrayList<ModListing> getActiveModList() throws java.io.IOException {
         if (SPDatabase.activePlugins.isEmpty()) {
             SPGlobal.sync(true);
             SPGlobal.newSyncLog("Get Active Mod List.txt");
             String header = "IMPORT MODS";
             BufferedReader ModFile;
-            String dataFolder = SPGlobal.getPluginsTxt();
+            String dataFolder = SPGlobal.getPluginsTxt(modManagerProfileLocation);
 
             //Open Plugin file
             ModFile = new BufferedReader(new FileReader(dataFolder));
@@ -185,7 +192,7 @@ public class SPImporter {
 
         for (String line : lines) {
             try {
-                RecordFileChannel input = new RecordFileChannel(SPGlobal.pathToDataFixed + line);
+                RecordFileChannel input = new RecordFileChannel(Paths.get(SPGlobal.getDataLocation(), line).toString());
                 ModListing tempListing = new ModListing(line);
                 Mod plugin = new Mod(tempListing, extractHeaderInfo(input));
                 if (plugin.isFlag(Mod.Mod_Flags.MASTER)) {
@@ -325,7 +332,7 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Set<Mod> importActiveMods(GRUP_TYPE... grup_targets) throws IOException, MissingMaster {
-        return importMods(getActiveModList(), SPGlobal.pathToDataFixed, grup_targets);
+        return importMods(new SPImporter().getActiveModList(), SPGlobal.pathToDataFixed, grup_targets);
     }
 
     /**
@@ -349,7 +356,7 @@ public class SPImporter {
      */
     static public Set<Mod> importActiveMods(ArrayList<GRUP_TYPE> grup_targets) throws IOException, MissingMaster {
         GRUP_TYPE[] tmp = new GRUP_TYPE[0];
-        return importMods(getActiveModList(), SPGlobal.pathToDataFixed, grup_targets.toArray(tmp));
+        return importMods(new SPImporter().getActiveModList(), SPGlobal.pathToDataFixed, grup_targets.toArray(tmp));
     }
 
     /**
@@ -467,7 +474,7 @@ public class SPImporter {
             SPProgressBarPlug.setStatusNumbered(genStatus(mods.get(i)));
             if (!SPGlobal.modsToSkip.contains(new ModListing(mod))) {
                 try {
-                    outSet.add(importMod(new ModListing(mod), i, path, true, grup_targets));
+                    outSet.add(new SPImporter().importMod(new ModListing(mod), i, path, true, grup_targets));
                 } catch (MissingMaster m) {
                     throw m;
                 } catch (BadMod ex) {
@@ -515,7 +522,27 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Mod importMod(ModListing listing, String path, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
-        return importMod(listing, 1000, path, true, grup_targets);
+        return importMod(new SPImporter(), listing, path, grup_targets);
+    }
+    
+    
+    /**
+     * Looks for a mod matching the ModListing inside the given path. If
+     * properly located, it imports only GRUPS specified input the parameter.
+     *
+     * @param importer SkyProc instance with customized configuration
+     * @param listing Mod name and suffix to look for.
+     * @param path Path to look for the mod data.
+     * @param grup_targets Any amount of GRUP targets, separated by commas, that
+     * you wish to import.
+     * @return A mod with the specified GRUPs imported and ready to be
+     * manipulated.
+     * @throws BadMod If SkyProc runs into any unexpected data structures, or
+     * has any error importing a mod at all.
+     * @throws MissingMaster
+     */
+    static public Mod importMod(SPImporter importer, ModListing listing, String path, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
+        return importer.importMod(listing, 1000, path, true, grup_targets);
     }
 
     /**
@@ -535,13 +562,13 @@ public class SPImporter {
      * types = new GRUP_TYPE[grup_targets.size()]; types =
      * grup_targets.toArray(types); return importMod(listing, path, types);
      */
-    static Mod importMod(ModListing listing, int index, String path, Boolean addtoDb, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
+    Mod importMod(ModListing listing, int index, String path, Boolean addtoDb, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
         if (!Consistency.isImported()) {
             Consistency.importConsistency(true);
         }
         SPGlobal.sync(true);
         try {
-            RecordFileChannel input = new RecordFileChannel(path + listing.print());
+            RecordFileChannel input = new RecordFileChannel(Paths.get(path, listing.print()).toString());
             Mod plugin = new Mod(listing, extractHeaderInfo(input));
             if (SPGlobal.logMods) {
                 SPGlobal.logMod(plugin, header, "Opened filestream to mod: " + listing.print());
@@ -750,7 +777,7 @@ public class SPImporter {
         DirtyParsingIterator(String typeString, String[] grups) {
             init(typeString, grups);
             try {
-                activeMods = SPImporter.getActiveModList();
+                activeMods = new SPImporter().getActiveModList();
             } catch (IOException ex) {
                 activeMods = new ArrayList<>();
                 SPGlobal.logException(ex);
@@ -902,7 +929,7 @@ public class SPImporter {
         return ByteBuffer.allocate(0);
     }
 
-    static void importStringLocations(Mod mod) {
+    void importStringLocations(Mod mod) {
         String header = "Importing Strings";
         if (SPGlobal.logMods) {
             SPGlobal.logMod(mod, header, "Importing Strings");
@@ -916,7 +943,7 @@ public class SPImporter {
         }
     }
 
-    static void importStringLocations(Mod plugin, SubStringPointer.Files file) throws FileNotFoundException, IOException, DataFormatException {
+    void importStringLocations(Mod plugin, SubStringPointer.Files file) throws FileNotFoundException, IOException, DataFormatException {
         ArrayList<Language> languageList = new ArrayList<>();
         languageList.add(SPGlobal.language);
         languageList.addAll(Arrays.asList(Language.values()));
@@ -952,7 +979,7 @@ public class SPImporter {
 //                }
             } else {
                 //check for plugin loaded BSA has strings file
-                for (BSA theBSA : BSA.getPluginBSAs()) {
+                for (BSA theBSA : BSA.getPluginBSAs(this)) {
                     theBSA.loadFolders();
                     if (!theBSA.hasFile(strings)) {
                         continue;
@@ -966,7 +993,7 @@ public class SPImporter {
                 }
                 if (in == null) {
                     // check for resource loaded BSA with strings file
-                    for (BSA theBSA : BSA.getResourceBSAa()) {
+                    for (BSA theBSA : BSA.getResourceBSAa(this)) {
                         theBSA.loadFolders();
                         if (!theBSA.hasFile(strings)) {
                             continue;

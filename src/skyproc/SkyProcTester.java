@@ -30,7 +30,7 @@ public class SkyProcTester {
     /**
      * @param test
      */
-    public static void runTests(int test) {
+    public void runTests(int test) {
 	setSkyProcGlobal();
 	badIDs = new ArrayList<>();
 	ModListing skyrim = new ModListing("Skyrim.esm");
@@ -58,6 +58,11 @@ public class SkyProcTester {
 	}
 	LDebug.wrapUp();
     }
+    private final String gameProfilePath;
+
+    public SkyProcTester(String gameProfilePath) {
+        this.gameProfilePath = gameProfilePath;
+    }
 
     private static class ModTestPackage 
     {
@@ -74,7 +79,7 @@ public class SkyProcTester {
         }
     }
     
-    private static void validateAll() throws Exception {
+    private void validateAll() throws Exception {
 	ModTestPackage[] mods = {
             new ModTestPackage("Skyrim.esm", "Skyrim.esm", "Update.esm"),
             new ModTestPackage("Dawnguard.esm", "Skyrim.esm", "Update.esm", "Dawnguard.esm"),
@@ -89,7 +94,7 @@ public class SkyProcTester {
 	System.out.println("TESTING COMPLETE");
     }
 
-    private static boolean validate(ModTestPackage p) throws Exception {
+    private boolean validate(ModTestPackage p) throws Exception {
 
 	SubStringPointer.shortNull = false;
 
@@ -100,11 +105,12 @@ public class SkyProcTester {
 
 	boolean exportPass = true;
 	boolean idPass = true;
+        var importer = new SPImporter(gameProfilePath);
 	for (GRUP_TYPE g : types) {
 	    if (!GRUP_TYPE.unfinished(g) && !GRUP_TYPE.internal(g) && !skip.contains(g)) {
                 for(ModListing m : p.importList)
                 {
-                    SPImporter.importMod(m, SPGlobal.pathToDataFixed, g);
+                    SPImporter.importMod(importer, m, SPGlobal.getDataLocation(), g);
                 }
 		if (!test(g, p)) {
 		    SPProgressBarPlug.setStatus("FAILED: " + g);
