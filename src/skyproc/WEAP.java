@@ -6,8 +6,6 @@ package skyproc;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import java.util.zip.DataFormatException;
 import lev.LImport;
 import lev.LFlags;
@@ -353,7 +351,7 @@ public class WEAP extends MajorRecordDescription {
     }
 
     static final class CRDT extends SubRecord {
-
+        
 	int critDmg;
 	byte[] unknown0;
 	float critMult;
@@ -419,7 +417,8 @@ public class WEAP extends MajorRecordDescription {
 
 	@Override
 	int getContentLength(ModExporter out) {
-	    return 16;
+            final int saeWeapContentLength = 24;
+	    return saeWeapContentLength;
 	}
 
 	@Override
