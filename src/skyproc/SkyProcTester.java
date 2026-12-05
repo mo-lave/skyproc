@@ -110,7 +110,7 @@ public class SkyProcTester {
 	    if (!GRUP_TYPE.unfinished(g) && !GRUP_TYPE.internal(g) && !skip.contains(g)) {
                 for(ModListing m : p.importList)
                 {
-                    SPImporter.importMod(importer, m, SPGlobal.getDataLocation(), g);
+                    SPImporter.importMod(importer, m, SPGlobal.getDataPath(), g);
                 }
 		if (!test(g, p)) {
 		    SPProgressBarPlug.setStatus("FAILED: " + g);

@@ -46,19 +46,19 @@ public class SPGlobal {
      * Patcher.jar")
      */
     
-    private static String defaultDataLocation = "..\\..";
-    public static final String pathToData = FileSystems.getDefault().getPath(defaultDataLocation).toAbsolutePath().normalize().toString();
+    private static String defaultDataPath = "..\\..";
+    public static final String pathToData = FileSystems.getDefault().getPath(defaultDataPath).toAbsolutePath().normalize().toString();
     public static String pathToDataFixed = (pathToData.endsWith("\\") ? pathToData : pathToData + "\\");
     /**
      * Path to the Data/ folder to look for plugins to import/export.<br><br> If
      * the patch is outside the game installation folder structure, this method will
      * attempt to locate the game.
      */
-    public static String getDataLocation() {
-        final var defaultLocation = defaultDataLocation;
-        var file = new File(Paths.get(defaultLocation, "Skyrim.esm").toString());
+    public static String getDataPath() {
+        final var defaultPath = defaultDataPath;
+        var file = new File(Paths.get(defaultPath, "Skyrim.esm").toString());
         if (file.exists()) {
-            return defaultLocation;
+            return defaultPath;
         }
         return Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "common", "Skyrim Special Edition", "Data").toString();
     }

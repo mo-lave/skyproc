@@ -192,7 +192,7 @@ public class SPImporter {
 
         for (String line : lines) {
             try {
-                RecordFileChannel input = new RecordFileChannel(Paths.get(SPGlobal.getDataLocation(), line).toString());
+                RecordFileChannel input = new RecordFileChannel(Paths.get(SPGlobal.getDataPath(), line).toString());
                 ModListing tempListing = new ModListing(line);
                 Mod plugin = new Mod(tempListing, extractHeaderInfo(input));
                 if (plugin.isFlag(Mod.Mod_Flags.MASTER)) {

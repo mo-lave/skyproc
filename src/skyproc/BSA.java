@@ -18,6 +18,7 @@ import lev.Ln;
 import skyproc.exceptions.BadParameter;
 import io.airlift.compress.lz4.Lz4Decompressor;
 import java.nio.ByteBuffer;
+import java.nio.file.Paths;
 
 /**
  * An object that interfaces with BSA files, allowing for queries of its
@@ -315,7 +316,7 @@ public class BSA {
      * @throws DataFormatException
      */
     static public LShrinkArray getUsedFile(String filePath) throws IOException, DataFormatException {
-        File outsideBSA = new File(SPGlobal.pathToDataFixed + filePath);
+        File outsideBSA = new File(getPathToData() + filePath);
         if (outsideBSA.isFile()) {
             SPGlobal.logSpecial(LogTypes.BSA, header, "Loaded from loose files: " + outsideBSA.getPath());
             return new LShrinkArray(outsideBSA);
@@ -492,7 +493,7 @@ public class BSA {
             // Get BSAs loaded from all active pluging's plugin.ini files
             ArrayList<ModListing> activeMods = importer.getActiveModList();
             for (ModListing m : activeMods) {
-                File pluginIni = new File(SPGlobal.pathToDataFixed + Ln.changeFileTypeTo(m.print(), "ini"));
+                File pluginIni = new File(getPathToData() + Ln.changeFileTypeTo(m.print(), "ini"));
                 if (pluginIni.exists()) {
                     LInChannel input = new LInChannel(pluginIni);
 
@@ -522,7 +523,7 @@ public class BSA {
 
             resourceLoadOrder = new ArrayList<>(resources.size());
             for (String s : resources) {
-                File bsaPath = new File(SPGlobal.pathToDataFixed + s);
+                File bsaPath = Paths.get(getPathToData(), s).toFile();
                 if (bsaPath.exists()) {
                     try {
                         if (SPGlobal.logging()) {
@@ -550,6 +551,10 @@ public class BSA {
         } catch (IOException ex) {
             SPGlobal.logException(ex);
         }
+    }
+
+    private static String getPathToData() {
+        return SPGlobal.getDataPath();
     }
 
     static ArrayList<String> processINIline(String in) {
@@ -798,7 +803,7 @@ public class BSA {
             return pluginLoadOrder.get(m);
         }
 
-        File bsaPath = new File(SPGlobal.pathToDataFixed + Ln.changeFileTypeTo(m.print(), "bsa"));
+        File bsaPath = Paths.get(getPathToData(), Ln.changeFileTypeTo(m.print(), "bsa")).toFile();
         if (bsaPath.exists()) {
             try {
                 BSA bsa;
@@ -841,7 +846,7 @@ public class BSA {
      * @return
      */
     static public boolean hasBSA(ModListing m) {
-        File bsaPath = new File(SPGlobal.pathToDataFixed + Ln.changeFileTypeTo(m.print(), "bsa"));
+        File bsaPath = new File(getPathToData() + Ln.changeFileTypeTo(m.print(), "bsa"));
         return bsaPath.exists();
     }
 
