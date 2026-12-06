@@ -36,5 +36,8 @@ nbdist/
 /SkyProcDebug/*
 /Files/PluginsListLocation.txt
 /*.esp
+/Validation Files/EmbeddedScriptOut.txt
+/Validation Files/EmbeddedScriptOutLog.txt
+/Validation Files/EmbeddedScriptOutError.txt
 
 # End of https://www.gitignore.io/api/java,netbeans
