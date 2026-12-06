@@ -49,7 +49,7 @@ public class SPImporter {
      * Creates a instance of SPImporter with awareness of a mod manager profile's location.
      * This supports mod structures that are outside of the standard game installation.
      */
-    SPImporter(String modManagerProfileLocation) {
+    public SPImporter(String modManagerProfileLocation) {
         this.modManagerProfileLocation = modManagerProfileLocation;
     }
 
