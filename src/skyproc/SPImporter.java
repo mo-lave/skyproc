@@ -75,6 +75,7 @@ public class SPImporter {
      * patch generations.<br><br> Related settings input SPGlobal:<br> -
      * pluginsListPath<br> - pathToData<br> - pluginListBackupPath
      *
+     * @Deprecated use getActiveModList(SPImporter)
      * @see SPGlobal
      * @return An ArrayList of ModListings of all active mods present input the
      * data folder.
@@ -176,6 +177,18 @@ public class SPImporter {
             }
         }
         return SPDatabase.activePlugins;
+    }
+
+    private File addMod(String pluginName) {
+        final String parentDirectoryFilePathKeyword = "..";
+        var modManagerProfileDirectory = Paths.get(this.modManagerProfileLocation, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
+        for (var modFolder : modManagerProfileDirectory.listFiles()) {
+            var matchingPlugins = modFolder.listFiles((d, n) -> n.equals(pluginName));
+            if (matchingPlugins.length > 0) {
+                return matchingPlugins[0];
+            }
+        }
+        return new File(SPGlobal.pathToDataFixed + pluginName);
     }
 
     /**
