@@ -67,7 +67,8 @@ public class SPDefaultGUI extends JFrame {
 
 
 	    // Label
-	    pluginLabel = new LLabel("[ " + pluginName + " ]", LFonts.OptimusPrinceps(30), new Color(61, 143, 184));
+            final int pluginLabelFontSize = 30;
+	    pluginLabel = new LLabel("[ " + pluginName + " ]", getFontWithNormalizedSize(LFonts.OptimusPrinceps(pluginLabelFontSize), pluginLabelFontSize), new Color(61, 143, 184));
 	    pluginLabel.addShadow();
 	    pluginLabel.centerIn(this, 20);
 	    descriptionAnchor = pluginLabel;
@@ -75,7 +76,8 @@ public class SPDefaultGUI extends JFrame {
 
 
 	    //Creating Patch
-	    patching = new LLabel("Creating patch.", LFonts.Typo3(15), new Color(210, 210, 210));
+            final int patchingFontSize = 15;
+	    patching = new LLabel("Creating patch.", getFontWithNormalizedSize(LFonts.Typo3(patchingFontSize), patchingFontSize), new Color(210, 210, 210));
 	    patching.addShadow();
 	    patching.centerIn(this, this.getHeight() - patching.getHeight() - 80);
 	    backgroundPanel.add(patching);
@@ -106,6 +108,11 @@ public class SPDefaultGUI extends JFrame {
 	    setVisible(true);
 	} catch (IOException ex) {
 	}
+    }
+
+    private static Font getFontWithNormalizedSize(Font font, float size) {
+        // Why: Fonts from dependencies may return fallback fonts that have different sizes. If fallbacks are returned, we want them to have the size we want.
+        return font.deriveFont(size);
     }
 
     void finishRun() {
