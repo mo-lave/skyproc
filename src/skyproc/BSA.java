@@ -351,7 +351,7 @@ public class BSA {
             SPGlobal.logSpecial(LogTypes.BSA, header, "Loading in active plugin BSA headers.");
         }
         try {
-            ArrayList<ModListing> activeMods = importer.getActiveModList();
+            ArrayList<ModListing> activeMods = SPImporter.getActiveModList(importer);
             for (ModListing m : activeMods) {
                 if (!pluginLoadOrder.containsKey(m)) {
                     BSA bsa = getBSA(m);

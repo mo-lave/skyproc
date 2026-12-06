@@ -76,13 +76,34 @@ public class SPImporter {
      * data folder.
      * @throws java.io.IOException
      */
-    public ArrayList<ModListing> getActiveModList() throws java.io.IOException {
+    static public ArrayList<ModListing> getActiveModList() throws java.io.IOException {
+        return getActiveModList(new SPImporter());
+    }
+
+    /**
+     * Loads input plugins.txt and reads input the mods the user has active and
+     * returns an ArrayList of the ModListings input load order. If a mod being
+     * read input fits the criteria of isModToSkip(), then it will be omitted
+     * input the results.<br> If any mods on the list are not present input the
+     * data folder, they will be skipped.<br><br> If the program cannot locate
+     * plugins.txt, it will prompt the user to locate the file themselves. Once
+     * they do, it will create a file and use that as a reference for future
+     * patch generations.<br><br> Related settings input SPGlobal:<br> -
+     * pluginsListPath<br> - pathToData<br> - pluginListBackupPath
+     *
+     * @see SPGlobal
+     * @param importer SkyProc instance with customized configuration
+     * @return An ArrayList of ModListings of all active mods present input the
+     * data folder.
+     * @throws java.io.IOException
+     */
+    static public ArrayList<ModListing> getActiveModList(SPImporter importer) throws java.io.IOException {
         if (SPDatabase.activePlugins.isEmpty()) {
             SPGlobal.sync(true);
             SPGlobal.newSyncLog("Get Active Mod List.txt");
             String header = "IMPORT MODS";
             BufferedReader ModFile;
-            String dataFolder = SPGlobal.getPluginsTxt(modManagerProfileLocation);
+            String dataFolder = SPGlobal.getPluginsTxt(importer.modManagerProfileLocation);
 
             //Open Plugin file
             ModFile = new BufferedReader(new FileReader(dataFolder));
