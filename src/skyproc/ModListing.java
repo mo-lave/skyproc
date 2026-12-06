@@ -27,6 +27,7 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
     boolean master = false;
     // hack to allow esp files with the master flag set in their header
     boolean falseMaster = false;
+    boolean lightPlugin = false;
 
     int strHash = 0;
 
@@ -65,23 +66,34 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
 	} else if (upper.contains(".ESP")) {
 	    setMasterTag(false);
 	    in = in.substring(0, upper.indexOf(".ES"));
+	} else if (upper.contains(".ESL")) {
+	    lightPlugin = true;
+	    in = in.substring(0, upper.indexOf(".ES"));
 	}
 	mast.setString(in);
 	strHash = 259 + this.mast.hashUpperCaseCode();
     }
 
     /**
-     * Prints the mod name and appropriate suffix (.esp or .esm)
+     * Prints the mod name and appropriate suffix (.esp, .esl, or .esm)
      *
      * @return
      */
     @Override
     public String print() {
-	if (master && !falseMaster) {
-	    return printNoSuffix() + ".esm";
-	} else {
-	    return printNoSuffix() + ".esp";
+	if (lightPlugin) {
+            return getPluginNameWithSuffix(".esl");
+        }
+        if (master && !falseMaster) {
+            return getPluginNameWithSuffix(".esm");
 	}
+        else {
+            return getPluginNameWithSuffix(".esp");
+	}
+    }
+
+    private String getPluginNameWithSuffix(String suffix) {
+        return printNoSuffix() + suffix;
     }
 
     /**
