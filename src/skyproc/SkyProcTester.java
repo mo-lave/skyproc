@@ -26,6 +26,7 @@ public class SkyProcTester {
     static GRUP_TYPE[] types = GRUP_TYPE.values();
     static boolean streaming = false;
     static ArrayList<GRUP_TYPE> skip = new ArrayList<>(Arrays.asList(new GRUP_TYPE[]{GRUP_TYPE.BOOK}));
+    private final SPImporter importer;
 
     /**
      * @param test
@@ -58,10 +59,9 @@ public class SkyProcTester {
 	}
 	LDebug.wrapUp();
     }
-    private final String gameProfilePath;
 
     public SkyProcTester(String gameProfilePath) {
-        this.gameProfilePath = gameProfilePath;
+        this.importer = new SPImporter(gameProfilePath);
     }
 
     private static class ModTestPackage 
@@ -105,7 +105,6 @@ public class SkyProcTester {
 
 	boolean exportPass = true;
 	boolean idPass = true;
-        var importer = new SPImporter(gameProfilePath);
 	for (GRUP_TYPE g : types) {
 	    if (!GRUP_TYPE.unfinished(g) && !GRUP_TYPE.internal(g) && !skip.contains(g)) {
                 for(ModListing m : p.importList)
@@ -213,10 +212,9 @@ public class SkyProcTester {
     /**
      *
      */
-    public static void importTest() {
+    public void importTest() {
 	try {
-	    SPImporter importer = new SPImporter();
-	    importer.importActiveMods();
+	    SPImporter.importActiveMods(importer);
 	    Mod patch = new Mod(new ModListing("Test.esp"));
 	    patch.setFlag(Mod.Mod_Flags.STRING_TABLED, false);
 	    patch.addAsOverrides(SPGlobal.getDB());

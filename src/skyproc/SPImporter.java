@@ -314,6 +314,30 @@ public class SPImporter {
 
     /**
      * Loads input plugins.txt and reads input the mods the user has active, and
+     * loads only those that are also present input the data folder. Imports all
+     * GRUPs currently supported by SkyProc. If a mod being read input fits the
+     * criteria of isModToSkip(), then it will be omitted input the
+     * results.<br><br> If the program cannot locate plugins.txt, it will prompt
+     * the user to locate the file themselves. Once they do, it will create a
+     * file and use that as a reference for future patch generations.<br><br>
+     * NOTE: It is suggested for speed reasons to only import the GRUP types you
+     * are interested input by using other import functions.<br><br> Related
+     * settings input SPGlobal:<br> - pluginsListPath<br> - pathToData<br> -
+     * pluginListBackupPath
+     *
+     * @see SPGlobal
+     * @param importer SkyProc instance with customized configuration
+     * @return A set of Mods with all their data imported and ready to be
+     * manipulated.
+     * @throws IOException
+     * @throws MissingMaster
+     */
+    static public Set<Mod> importActiveMods(SPImporter importer) throws IOException, MissingMaster {
+        return importActiveMods(importer, GRUP_TYPE.values());
+    }
+
+    /**
+     * Loads input plugins.txt and reads input the mods the user has active, and
      * loads only those that are also present input the data folder. Imports
      * only GRUPS specified input the parameter. If a mod being read input fits
      * the criteria of isModToSkip(), then it will be omitted input the
@@ -332,7 +356,31 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Set<Mod> importActiveMods(GRUP_TYPE... grup_targets) throws IOException, MissingMaster {
-        return importMods(new SPImporter().getActiveModList(), SPGlobal.pathToDataFixed, grup_targets);
+        return importActiveMods(new SPImporter(), grup_targets);
+    }
+
+    /**
+     * Loads input plugins.txt and reads input the mods the user has active, and
+     * loads only those that are also present input the data folder. Imports
+     * only GRUPS specified input the parameter. If a mod being read input fits
+     * the criteria of isModToSkip(), then it will be omitted input the
+     * results.<br><br> If the program cannot locate plugins.txt, it will prompt
+     * the user to locate the file themselves. Once they do, it will create a
+     * file and use that as a reference for future patch generations.<br><br>
+     * Related settings input SPGlobal:<br> - pluginsListPath<br> -
+     * pathToData<br> - pluginListBackupPath
+     *
+     * @see SPGlobal
+     * @param importer SkyProc instance with customized configuration
+     * @param grup_targets Any amount of GRUP targets, separated by commas, that
+     * you wish to import.
+     * @return A set of Mods with specified GRUPs imported and ready to be
+     * manipulated.
+     * @throws IOException
+     * @throws MissingMaster
+     */
+    static public Set<Mod> importActiveMods(SPImporter importer, GRUP_TYPE... grup_targets) throws IOException, MissingMaster {
+        return importMods(importer.getActiveModList(), SPGlobal.getDataPath(), grup_targets);
     }
 
     /**
@@ -444,6 +492,24 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Set<Mod> importMods(final ArrayList<ModListing> mods, String path, GRUP_TYPE... grup_targets) throws MissingMaster {
+        return importMods(new SPImporter(), mods, path, grup_targets);
+    }
+
+    /**
+     * Looks for mods that match the given ModListings input the path specified.
+     * It imports any that are properly located, and loads input only GRUPS
+     * specified input the parameter.
+     *
+     * @param importer SkyProc instance with customized configuration
+     * @param mods ModListings to look for and import from the data folder.
+     * @param path Path from patch location to where to load mods from.
+     * @param grup_targets Any amount of GRUP targets, separated by commas, that
+     * you wish to import.
+     * @return A set of Mods with specified GRUPs imported and ready to be
+     * manipulated.
+     * @throws MissingMaster
+     */
+    static public Set<Mod> importMods(SPImporter importer, final ArrayList<ModListing> mods, String path, GRUP_TYPE... grup_targets) throws MissingMaster {
 
         if (grup_targets.length == 0) {
             SPGlobal.logMain(header, "Skipping import because requests were empty.");
@@ -474,7 +540,7 @@ public class SPImporter {
             SPProgressBarPlug.setStatusNumbered(genStatus(mods.get(i)));
             if (!SPGlobal.modsToSkip.contains(new ModListing(mod))) {
                 try {
-                    outSet.add(new SPImporter().importMod(new ModListing(mod), i, path, true, grup_targets));
+                    outSet.add(importer.importMod(new ModListing(mod), i, path, true, grup_targets));
                 } catch (MissingMaster m) {
                     throw m;
                 } catch (BadMod ex) {
@@ -486,14 +552,7 @@ public class SPImporter {
                     }
                     SPGlobal.logError(header, "Skipping a bad mod: " + mod);
                     SPGlobal.logError(header, "  " + ex.toString());
-                } //catch (Exception e) {
-//                    SPGlobal.logError(header, "Exception occured while importing mod : " + mod);
-//                    SPGlobal.logError(header, "  Message: " + e);
-//                    SPGlobal.logError(header, "  Stack: ");
-//                    for (StackTraceElement s : e.getStackTrace()) {
-//                        SPGlobal.logError(header, "  " + s.toString());
-//                    }
-//                }
+                }
             } else {
                 SPProgressBarPlug.setStatusNumbered(genStatus(mods.get(i)) + ": Skipped!");
             }
@@ -650,7 +709,7 @@ public class SPImporter {
         ArrayList<ModListing> missingMasters = new ArrayList<>();
         for (ModListing master : plugin.getMasters()) {
             try {
-                RecordFileChannel input = new RecordFileChannel(SPGlobal.pathToDataFixed + master.print());
+                RecordFileChannel input = new RecordFileChannel(Paths.get(SPGlobal.getDataPath(), master.print()).toString());
                 ModListing tempListing = new ModListing(master.print());
                 Mod masterMod = new Mod(tempListing, extractHeaderInfo(input));
                 if (SPDatabase.getMod(tempListing) == null && SPGlobal.shouldImport(master)) {
