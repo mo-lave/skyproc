@@ -28,6 +28,12 @@ import skyproc.exceptions.BadRecord;
  */
 public class SUMprogram implements SUM {
 
+    private final SPImporter importer;
+
+    public SUMprogram(String modManagerProfilePath) {
+        this.importer = new SPImporter(modManagerProfilePath);
+    }
+
     String version = "1.3.3";
     ArrayList<String> exclude = new ArrayList<>(2);
     ArrayList<PatcherLink> links = new ArrayList<>();
@@ -56,9 +62,13 @@ public class SUMprogram implements SUM {
      */
     @SuppressWarnings({"BroadCatchBlock", "TooBroadCatch", "UseSpecificCatch"})
     public static void main(String[] args) throws Exception {
+        
 	try {
-	    if (handleArgs(args)) {
-		SUMprogram sum = new SUMprogram();
+            ArrayList<String> argsList = normalizeArgs(args);
+            var gameProfileArgPathIndex = argsList.indexOf("-P");
+            var gameProfileArgPath = (gameProfileArgPathIndex != - 1) ? argsList.get(gameProfileArgPathIndex + 1) : null;
+            SUMprogram sum = new SUMprogram(gameProfileArgPath);
+	    if (!isToRunInCustomMode(sum.getSPImporter(), argsList)) {
 		sum.runProgram();
 	    }
 	} catch (Exception e) {
@@ -70,39 +80,43 @@ public class SUMprogram implements SUM {
 	}
     }
 
-    static boolean handleArgs(String[] args) {
-	ArrayList<String> argsList = new ArrayList<>();
-	for (String s : args) {
-	    argsList.add(s.toUpperCase());
-	}
-        var gameProfileArgPathIndex = argsList.indexOf("-P");
-        var gameProfileArgPath = (gameProfileArgPathIndex != - 1) ? argsList.get(gameProfileArgPathIndex + 1) : null;
-        var tester = new SkyProcTester(gameProfileArgPath);
+    static boolean isToRunInCustomMode(SPImporter importer, ArrayList<String> argsList) {
+        var tester = new SkyProcTester(importer);
 	if (argsList.contains("-TESTCOPY")) {
             SPGlobal.forceValidateMode = true;
 	    tester.runTests(3);
-	    return false;
+	    return true;
 	}
 	if (argsList.contains("-TESTIMPORT")) {
             SPGlobal.forceValidateMode = true;
 	    tester.runTests(2);
-	    return false;
+	    return true;
 	}
 	if (argsList.contains("-TEST")) {
             SPGlobal.forceValidateMode = true;
 	    tester.runTests(1);
-	    return false;
+	    return true;
 	}
 	if (argsList.contains("-EMBEDDEDSCRIPTGEN")) {
 	    SkyProcTester.parseEmbeddedScripts();
-	    return false;
+	    return true;
 	}
 	if (argsList.contains("-GENPATCH")) {
 	    SPGlobal.createGlobalLog("SkyProcDebug/Merger/");
+            var args = new String[argsList.size()];
 	    SUMGUI.open(new SUMMergerProgram(), args);
-	    return false;
+	    return true;
 	}
-	return true;
+	return false;
+    }
+
+    private static ArrayList<String> normalizeArgs(String[] args) {
+        ArrayList<String> argsList = new ArrayList<>();
+        for (String s : args) {
+            // Why: Keep casing as-is to support case-sensitive filesystems
+            argsList.add(s);
+        }
+        return argsList;
     }
 
     void runProgram() throws InstantiationException, IllegalAccessException {
@@ -341,6 +355,11 @@ public class SUMprogram implements SUM {
     @Override
     public String description() {
 	throw new UnsupportedOperationException("Not supported yet.");
+    }
+
+    @Override
+    public SPImporter getSPImporter() {
+        return this.importer;
     }
 
     // Internal Classes

@@ -2,6 +2,7 @@ package skyproc;
 
 import java.io.*;
 import java.nio.ByteBuffer;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.zip.DataFormatException;
@@ -139,7 +140,7 @@ public class SPImporter {
                     {
                         line = line.substring(1);
                         if (!line.equals("")) {
-                            pluginName = new File(SPGlobal.pathToDataFixed + line);
+                            pluginName = importer.addMod(line);
                             ModListing nextMod = new ModListing(line);
                             if (SPGlobal.noModsAfter && nextMod.equals(SPGlobal.getGlobalPatch().getInfo())) {
                                 SPGlobal.logSync(header, "Skipping the remaining mods as they were after the patch.");
@@ -164,7 +165,7 @@ public class SPImporter {
                 }
 
                 SPGlobal.sync(false);
-                SPDatabase.activePlugins = sortModListings(lines);
+                SPDatabase.activePlugins = importer.sortModListings(lines);
 
             } catch (java.io.FileNotFoundException e) {
                 SPGlobal.logException(e);
@@ -179,18 +180,10 @@ public class SPImporter {
         return SPDatabase.activePlugins;
     }
 
-    private File addMod(String pluginName) {
-        final String parentDirectoryFilePathKeyword = "..";
-        var modManagerProfileDirectory = Paths.get(this.modManagerProfileLocation, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
-        for (var modFolder : modManagerProfileDirectory.listFiles()) {
-            var matchingPlugins = modFolder.listFiles((d, n) -> n.equals(pluginName));
-            if (matchingPlugins.length > 0) {
-                return matchingPlugins[0];
-            }
-        }
-        return new File(SPGlobal.pathToDataFixed + pluginName);
+    protected File addMod(String pluginName) {
+        return getPluginFilePath(pluginName).toFile();
     }
-
+    
     /**
      * Will scan the data folder and ModListings for all .esp and .esm files,
      * regardless of if they are active. It will return a complete list input
@@ -203,6 +196,22 @@ public class SPImporter {
      * folder.
      */
     static public ArrayList<ModListing> getModList() {
+        return getModList(new SPImporter());
+    }
+
+    /**
+     * Will scan the data folder, mod manager profile (if set), and ModListings for all .esp and .esm files,
+     * regardless of if they are active. It will return a complete list input
+     * load order. If a mod being read input fits the criteria of isModToSkip(),
+     * then it will be omitted input the results.<br><br> Related settings input
+     * SPGlobal:<br> - pathToData
+     *
+     * @see SPGlobal
+     * @param importer SkyProc instance with customized configuration
+     * @return ArrayList of ModListings of all mods present input the data
+     * folder.
+     */
+    static public ArrayList<ModListing> getModList(SPImporter importer) {
         SPGlobal.newSyncLog("Get All Present Mod List.txt");
         File directory = new File(SPGlobal.pathToDataFixed);
         ArrayList<String> out = new ArrayList<>();
@@ -219,10 +228,10 @@ public class SPImporter {
                 }
             }
         }
-        return sortModListings(out);
+        return importer.sortModListings(out);
     }
 
-    static ArrayList<ModListing> sortModListings(ArrayList<String> lines) {
+    ArrayList<ModListing> sortModListings(ArrayList<String> lines) {
         SPGlobal.sync(true);
         //Read it input
         ArrayList<String> esms = new ArrayList<>();
@@ -230,7 +239,7 @@ public class SPImporter {
 
         for (String line : lines) {
             try {
-                RecordFileChannel input = new RecordFileChannel(Paths.get(SPGlobal.getDataPath(), line).toString());
+                RecordFileChannel input = new RecordFileChannel(getPluginFilePath(line).toString());
                 ModListing tempListing = new ModListing(line);
                 Mod plugin = new Mod(tempListing, extractHeaderInfo(input));
                 if (plugin.isFlag(Mod.Mod_Flags.MASTER)) {
@@ -272,6 +281,19 @@ public class SPImporter {
 
         SPGlobal.sync(false);
         return listing;
+    }
+
+    private Path getPluginFilePath(String pluginName) {        
+        final String parentDirectoryFilePathKeyword = "..";
+        
+        var modManagerProfileDirectory = Paths.get(this.modManagerProfileLocation, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
+        for (var modFolder : modManagerProfileDirectory.listFiles()) {
+            var matchingPlugins = modFolder.listFiles((d, n) -> n.equals(pluginName));
+            if (matchingPlugins.length > 0) {
+                return matchingPlugins[0].toPath();
+            }
+        }
+        return Paths.get(SPGlobal.getDataPath(), pluginName);
     }
 
     /**
@@ -743,11 +765,11 @@ public class SPImporter {
         return importMod(listing, SPGlobal.pathToDataFixed, grup_targets);
     }
 
-    static void checkMissingMasters(Mod plugin) throws MissingMaster {
+    void checkMissingMasters(Mod plugin) throws MissingMaster {
         ArrayList<ModListing> missingMasters = new ArrayList<>();
         for (ModListing master : plugin.getMasters()) {
             try {
-                RecordFileChannel input = new RecordFileChannel(Paths.get(SPGlobal.getDataPath(), master.print()).toString());
+                RecordFileChannel input = new RecordFileChannel(getPluginFilePath(master.print()).toString());
                 ModListing tempListing = new ModListing(master.print());
                 Mod masterMod = new Mod(tempListing, extractHeaderInfo(input));
                 if (SPDatabase.getMod(tempListing) == null && SPGlobal.shouldImport(master)) {

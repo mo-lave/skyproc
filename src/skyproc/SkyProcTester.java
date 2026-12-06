@@ -60,8 +60,8 @@ public class SkyProcTester {
 	LDebug.wrapUp();
     }
 
-    public SkyProcTester(String gameProfilePath) {
-        this.importer = new SPImporter(gameProfilePath);
+    public SkyProcTester(SPImporter importer) {
+        this.importer = importer;
     }
 
     private static class ModTestPackage 
