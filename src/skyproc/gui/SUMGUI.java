@@ -930,7 +930,7 @@ public class SUMGUI extends JFrame {
 			NiftyFunc.modifyPluginsTxt(SPGlobal.getGlobalPatch());
 			NiftyFunc.runBOSS(true);
 		    }
-		    SPImporter.importActiveMods(hook.importRequests());
+		    SPImporter.importActiveMods(hook.getSPImporter(), hook.importRequests());
 		    imported();
 		    imported = true;
 		    for (Runnable r : afterImporting) {

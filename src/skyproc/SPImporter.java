@@ -405,7 +405,7 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Set<Mod> importActiveMods(SPImporter importer, GRUP_TYPE... grup_targets) throws IOException, MissingMaster {
-        return importMods(importer.getActiveModList(), SPGlobal.getDataPath(), grup_targets);
+        return importMods(SPImporter.getActiveModList(importer), SPGlobal.getDataPath(), grup_targets);
     }
 
     /**
