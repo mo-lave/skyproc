@@ -44,9 +44,13 @@ public class SPImporter {
     static public void runBackgroundImport() {
         (new Thread(new StartImportThread())).start();
     }
-
-    SPImporter(String modOrganizerProfileLocation) {
-        this.modManagerProfileLocation = modOrganizerProfileLocation;
+    
+    /**
+     * Creates a instance of SPImporter with awareness of a mod manager profile's location.
+     * This supports mod structures that are outside of the standard game installation.
+     */
+    SPImporter(String modManagerProfileLocation) {
+        this.modManagerProfileLocation = modManagerProfileLocation;
     }
 
     private static class StartImportThread implements Runnable {
