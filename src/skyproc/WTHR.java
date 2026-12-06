@@ -60,6 +60,7 @@ public class WTHR extends MajorRecord {
 	    add(new SubData("ONAM"));
 	    add(new SubData("PNAM"));
 	    add(new SubData("JNAM"));
+	    add(new SubData("HNAM"));
 	    add(new SubData("NAM0"));
 	    add(new SubData("FNAM"));
 	    add(new SubData("DATA"));
