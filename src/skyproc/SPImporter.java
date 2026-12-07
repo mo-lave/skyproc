@@ -449,7 +449,11 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Set<Mod> importActiveMods(SPImporter importer, GRUP_TYPE... grup_targets) throws IOException, MissingMaster {
-        return importMods(SPImporter.getActiveModList(importer), SPGlobal.getDataPath(), grup_targets);
+        return importer.importMods(grup_targets);
+    }
+    
+    private Set<Mod> importMods(GRUP_TYPE[] grup_targets) throws IOException, MissingMaster {
+        return importMods(this, SPImporter.getActiveModList(this), SPGlobal.getDataPath(), grup_targets);
     }
 
     /**

@@ -4,6 +4,7 @@
  */
 package skyproc;
 
+import java.io.IOException;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 import skyproc.exceptions.*;
@@ -16,6 +17,8 @@ public class SPImporterNGTest {
     
     public SPImporterNGTest() {
     }
+    
+    protected final GRUP_TYPE baseGroupType = GRUP_TYPE.ALCH;
 
     @Test
     public void testLocateExistingMod_ModOrganizer() {
@@ -24,6 +27,11 @@ public class SPImporterNGTest {
     
     protected SPImporter createSPImporter() {
         final String modOrganizerProfilePath = "Validation Files/ModOrganizerTestInstance/profiles/Test";
+        
+        SPGlobal.testing = true;
+        SPGlobal.checkMissingMasters = true;
+        SPGlobal.setGlobalPatch(new Mod("TestPatch.esp", false));
+        
         return new SPImporter(modOrganizerProfilePath);
     }
 
@@ -37,16 +45,19 @@ public class SPImporterNGTest {
     }
 
     @Test
-    public void testGameESMs_Recognized() throws BadMod, MissingMaster {
+    public void testGameProvidedESMMasters_Recognized() throws BadMod, MissingMaster {
         final String pluginName = "Update.esm";
         
         var importer = createSPImporter();
-
-        SPGlobal.testing = true;
-        SPGlobal.checkMissingMasters = true;
-        SPGlobal.setGlobalPatch(new Mod("TestPatch.esp", false));
         
-        importer.importMod(new ModListing("Skyrim.esm", true), 0, importer.getModManagerProfilePath(), true, GRUP_TYPE.ALCH);
-        importer.importMod(new ModListing(pluginName, true), 0, importer.getModManagerProfilePath(), true, GRUP_TYPE.ALCH);
+        importer.importMod(new ModListing("Skyrim.esm", true), 0, importer.getModManagerProfilePath(), true, baseGroupType);
+        importer.importMod(new ModListing(pluginName, true), 0, importer.getModManagerProfilePath(), true, baseGroupType);
+    }
+
+    @Test
+    public void test_ImportActiveMods_ModOrganizer_LocatesMOManagedPlugins() throws IOException, MissingMaster {
+        final String pluginName = "TestMod.esp";
+                
+        Assert.assertNotEquals(SPImporter.importActiveMods(createSPImporter(), baseGroupType).size(), 0);
     }
 }
