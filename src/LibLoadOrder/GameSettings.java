@@ -114,18 +114,12 @@ public class GameSettings {
     }
 
     public List<String> getImplicitlyActivePlugins() {
-        if(id == Constants.LIBLO_GAME_TES5) {
-            return Arrays.asList(masterFile, "Update.esm");
-        }
-        else if (id == Constants.LIBLO_GAME_FO4) {
-            return Arrays.asList(masterFile, "DLCRobot.esm","DLCworkshop01.esm","DLCCoast.esm","DLCworkshop02.esm","DLCworkshop03.esm","DLCNukaWorld.esm");
-        }
-        else if (id == Constants.LIBLO_GAME_TES5SE) {
-            return Arrays.asList(masterFile, "Update.esm","Dawnguard.esm","Hearthfires.esm","Dragonborn.esm");
-        }
-        else {
-            return new ArrayList<>();
-        }
+        return switch (id) {
+            case Constants.LIBLO_GAME_TES5 -> Arrays.asList(masterFile, "Update.esm");
+            case Constants.LIBLO_GAME_FO4 -> Arrays.asList(masterFile, "DLCRobot.esm","DLCworkshop01.esm","DLCCoast.esm","DLCworkshop02.esm","DLCworkshop03.esm","DLCNukaWorld.esm");
+            case Constants.LIBLO_GAME_TES5SE -> Arrays.asList(masterFile, "Update.esm","Dawnguard.esm","HearthFires.esm","Dragonborn.esm");
+            default -> new ArrayList<>();
+        };
     }
 
     public Boolean isImplicitlyActive(String pluginName) {
