@@ -46,18 +46,27 @@ public class SPImporterNGTest {
 
     @Test
     public void testGameProvidedESMMasters_Recognized() throws BadMod, MissingMaster {
-        final String pluginName = "Update.esm";
-        
-        var importer = createSPImporter();
-        
-        importer.importMod(new ModListing("Skyrim.esm", true), 0, importer.getModManagerProfilePath(), true, baseGroupType);
-        importer.importMod(new ModListing(pluginName, true), 0, importer.getModManagerProfilePath(), true, baseGroupType);
+        importMasterAndPluginUnderTest("Skyrim.esm", "Update.esm", true);
     }
 
     @Test
-    public void test_ImportActiveMods_ModOrganizer_LocatesMOManagedPlugins() throws IOException, MissingMaster {
-        final String pluginName = "TestMod.esp";
-                
+    public void testImportActiveMods_ModOrganizer_LocatesMOManagedPlugins() throws IOException, MissingMaster {                
         Assert.assertNotEquals(SPImporter.importActiveMods(createSPImporter(), baseGroupType).size(), 0);
+    }
+    
+    protected SPImporter importMasterAndPluginUnderTest(String masterPluginName, String pluginUnderTest, Boolean isPluginUnderTestMaster) throws BadMod, MissingMaster {
+        final Boolean isPluginMaster = true;
+        
+        var importer = createSPImporter();
+                
+        importer.importMod(new ModListing(masterPluginName, isPluginMaster), 0, importer.getModManagerProfilePath(), true, baseGroupType);
+        importer.importMod(new ModListing(pluginUnderTest, isPluginUnderTestMaster), 1, importer.getModManagerProfilePath(), true, baseGroupType);
+        
+        return importer;
+    }
+
+    @Test
+    public void testImportMod_HandleIncorrectMasterNamingInPlugin() throws BadMod, MissingMaster {
+        importMasterAndPluginUnderTest("HearthFires.esm", "IncorrectMasterCasing.esm", false);
     }
 }
