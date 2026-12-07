@@ -25,7 +25,7 @@ public class SPImporter {
     private static String header = "Importer";
     private static String debugPath = "Mod Import/";
 
-    private String modManagerProfileLocation;
+    private String modManagerProfilePath;
 
     /**
      * A placeholder constructor not meant to be called.<br> An SPImporter
@@ -49,9 +49,11 @@ public class SPImporter {
     /**
      * Creates a instance of SPImporter with awareness of a mod manager profile's location.
      * This supports mod structures that are outside of the standard game installation.
+     * 
+     * @param modManagerProfilePath Path to mod manager profile, this should contain plugins.txt
      */
-    public SPImporter(String modManagerProfileLocation) {
-        this.modManagerProfileLocation = modManagerProfileLocation;
+    public SPImporter(String modManagerProfilePath) {
+        this.modManagerProfilePath = modManagerProfilePath;
     }
 
     private static class StartImportThread implements Runnable {
@@ -63,6 +65,13 @@ public class SPImporter {
         public void main(String args[]) {
             (new Thread(new StartImportThread())).start();
         }
+    }
+
+    /**
+     * Gets the mod manager profile path
+     */
+    public String getModManagerProfilePath() {
+        return this.modManagerProfilePath;
     }
 
     /**
@@ -109,7 +118,7 @@ public class SPImporter {
             SPGlobal.newSyncLog("Get Active Mod List.txt");
             String header = "IMPORT MODS";
             BufferedReader ModFile;
-            String dataFolder = SPGlobal.getPluginsTxt(importer.modManagerProfileLocation);
+            String dataFolder = SPGlobal.getPluginsTxt(importer.modManagerProfilePath);
 
             //Open Plugin file
             ModFile = new BufferedReader(new FileReader(dataFolder));
@@ -286,7 +295,7 @@ public class SPImporter {
     private Path getPluginFilePath(String pluginName) {        
         final String parentDirectoryFilePathKeyword = "..";
         
-        var modManagerProfileDirectory = Paths.get(this.modManagerProfileLocation, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
+        var modManagerProfileDirectory = Paths.get(this.modManagerProfilePath, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
         for (var modFolder : modManagerProfileDirectory.listFiles()) {
             var matchingPlugins = modFolder.listFiles((d, n) -> n.equals(pluginName));
             if (matchingPlugins.length > 0) {
@@ -687,7 +696,7 @@ public class SPImporter {
         }
         SPGlobal.sync(true);
         try {
-            RecordFileChannel input = new RecordFileChannel(Paths.get(path, listing.print()).toString());
+            RecordFileChannel input = new RecordFileChannel(getPluginFilePath(listing.print()).toString());
             Mod plugin = new Mod(listing, extractHeaderInfo(input));
             if (SPGlobal.logMods) {
                 SPGlobal.logMod(plugin, header, "Opened filestream to mod: " + listing.print());
