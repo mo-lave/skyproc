@@ -1539,7 +1539,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
         }
 
         void setAuthor(String in) {
-            subRecords.getSubString("CNAM").setString(in);
+            subRecords.getSubString("CNAM").setMetadata(in);
         }
 
         String getAuthor() {
@@ -1547,7 +1547,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
         }
 
         void setDescription(String in) {
-            subRecords.getSubString("SNAM").setString(in);
+            subRecords.getSubString("SNAM").setMetadata(in);
         }
 
         String getDescription() {

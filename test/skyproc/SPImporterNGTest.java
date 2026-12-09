@@ -4,9 +4,16 @@
  */
 package skyproc;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import lev.Ln;
 import org.testng.Assert;
-import org.testng.annotations.Test;
+import org.testng.annotations.*;
+import static skyproc.SkyProcTester.badIDs;
+import static skyproc.SkyProcTester.skip;
+import static skyproc.SkyProcTester.types;
 import skyproc.exceptions.*;
 
 /**
@@ -18,7 +25,29 @@ public class SPImporterNGTest {
     public SPImporterNGTest() {
     }
     
-    protected final GRUP_TYPE baseGroupType = GRUP_TYPE.ALCH;
+    protected final GRUP_TYPE testGroupType = GRUP_TYPE.GMST;
+    protected final Boolean isPluginMaster = true;
+    
+    @BeforeSuite
+    public void setupSuite() {
+    }
+
+    
+    @AfterSuite
+    public void teardownSuite() {
+        SPGlobal.closeDebug();
+    }
+    
+    @BeforeTest
+    public void setupTest() {
+        SkyProcTester.setSkyProcGlobal();
+    }
+
+    
+    @AfterTest
+    public void teardownTest() {
+        SPGlobal.reset();
+    }
 
     @Test
     public void testLocateExistingMod_ModOrganizer() {
@@ -27,10 +56,6 @@ public class SPImporterNGTest {
     
     protected SPImporter createSPImporter() {
         final String modOrganizerProfilePath = "Validation Files/ModOrganizerTestInstance/profiles/Test";
-        
-        SPGlobal.testing = true;
-        SPGlobal.checkMissingMasters = true;
-        SPGlobal.setGlobalPatch(new Mod("TestPatch.esp", false));
         
         return new SPImporter(modOrganizerProfilePath);
     }
@@ -46,27 +71,63 @@ public class SPImporterNGTest {
 
     @Test
     public void testGameProvidedESMMasters_Recognized() throws BadMod, MissingMaster {
-        importMasterAndPluginUnderTest("Skyrim.esm", "Update.esm", true);
+        importMasterAndPluginUnderTest("Update.esm", isPluginMaster, "Skyrim.esm");
     }
 
     @Test
     public void testImportActiveMods_ModOrganizer_LocatesMOManagedPlugins() throws IOException, MissingMaster {                
-        Assert.assertNotEquals(SPImporter.importActiveMods(createSPImporter(), baseGroupType).size(), 0);
+        Assert.assertNotEquals(SPImporter.importActiveMods(createSPImporter(), testGroupType).size(), 0);
     }
     
-    protected SPImporter importMasterAndPluginUnderTest(String masterPluginName, String pluginUnderTest, Boolean isPluginUnderTestMaster) throws BadMod, MissingMaster {
+    protected SPImporter importMasterAndPluginUnderTest(String pluginUnderTest, Boolean isPluginUnderTestMaster, String... masterPluginNames) throws BadMod, MissingMaster {
         final Boolean isPluginMaster = true;
         
         var importer = createSPImporter();
-                
-        importer.importMod(new ModListing(masterPluginName, isPluginMaster), 0, importer.getModManagerProfilePath(), true, baseGroupType);
-        importer.importMod(new ModListing(pluginUnderTest, isPluginUnderTestMaster), 1, importer.getModManagerProfilePath(), true, baseGroupType);
+        
+        for (var masterPluginName : masterPluginNames) {
+            importer.importMod(new ModListing(masterPluginName, isPluginMaster), 0, importer.getModManagerProfilePath(), true, testGroupType);
+        }
+        importer.importMod(new ModListing(pluginUnderTest, isPluginUnderTestMaster), 1, importer.getModManagerProfilePath(), true, testGroupType);
         
         return importer;
     }
 
     @Test
     public void testImportMod_HandleIncorrectMasterNamingInPlugin() throws BadMod, MissingMaster {
-        importMasterAndPluginUnderTest("HearthFires.esm", "IncorrectMasterCasing.esm", false);
+        importMasterAndPluginUnderTest("IncorrectMasterCasing.esp", !isPluginMaster, "HearthFires.esm");
+    }
+
+    @Test
+    public void testgetActiveModList_IncludeCreationClub() throws BadMod, MissingMaster {
+        importMasterAndPluginUnderTest("ccBGSSE00-Dummy.esm", !isPluginMaster, "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm");
+    }
+
+    @Test
+    public void testImportMod_SuccessfulConsecutiveRun_AfterPatch() throws Exception {
+        var modPackage = new SkyProcTester.ModTestPackage("Skyrim.esm", "Skyrim.esm", "Update.esm");
+	getValidPackage(modPackage, testGroupType, GRUP_TYPE.KYWD);
+    }
+    
+    protected SkyProcTester.ModTestPackage getValidPackage(SkyProcTester.ModTestPackage p, GRUP_TYPE... types) throws Exception {
+        var importer = createSPImporter();
+	for (GRUP_TYPE g : types) {
+	    if (!GRUP_TYPE.unfinished(g) && !GRUP_TYPE.internal(g) && !skip.contains(g)) {
+                for(ModListing m : p.importList)
+                {
+                    SPImporter.importMod(importer, m, SPGlobal.getDataPath(), g);
+                }
+                createPatchedMod(g, p);
+	    }
+	}
+
+	SPGlobal.reset();
+	return p;
+    }
+
+    private static Mod createPatchedMod(GRUP_TYPE type, SkyProcTester.ModTestPackage p) throws IOException, BadRecord, BadMod {
+	Mod patch = new Mod(new ModListing("Test.esp"));
+	patch.addAsOverrides(SPDatabase.getMod(p.main), type);
+        patch.export(Paths.get("Validation Files", "ModOrganizerTestInstance", "TestPatchGenerated", patch.getName()).toFile());
+        return patch;
     }
 }

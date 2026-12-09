@@ -38,7 +38,7 @@ class SubStringPointer extends SubRecordTyped {
     }
 
     void setText(String textIn) {
-	text.setString(textIn);
+	text.setMetadata(textIn);
     }
 
     @Override
@@ -90,13 +90,13 @@ class SubStringPointer extends SubRecordTyped {
 			    while ((input = stream.read()) != 0) {
 				string += (char) input;
 			    }
-			    text.setString(string);
+			    text.setMetadata(string);
 			    break;
 			default:
 			    int length = Ln.arrayToInt(stream.extractInts(0, 4));
 			    String in = Ln.arrayToString(stream.extractInts(0, length - 1)); // -1 to exclude null end
 			    if (!in.equals("")) {
-				text.setString(in);
+				text.setMetadata(in);
 			    }
 		    }
 
@@ -123,7 +123,7 @@ class SubStringPointer extends SubRecordTyped {
 		}
 	    }
 	} else {
-	    text.setString(Ln.arrayToString(data.getData()));
+	    text.setMetadata(Ln.arrayToString(data.getData()));
 	}
     }
 

@@ -5,8 +5,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.zip.DataFormatException;
 import lev.LImport;
-import lev.LOutFile;
-import lev.LShrinkArray;
 import skyproc.exceptions.BadParameter;
 import skyproc.exceptions.BadRecord;
 
@@ -20,6 +18,7 @@ import skyproc.exceptions.BadRecord;
 public class ModListing extends SubRecord<ModListing> implements Comparable {
 
     private final static ArrayList<String> type = new ArrayList<>(Arrays.asList(new String[]{"MAST", "DATA"}));
+    private String suffix = null;
     static ModListing skyrim = new ModListing("Skyrim.esm");
     static ModListing update = new ModListing("Update.esm");
 
@@ -51,27 +50,40 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
      */
     public ModListing(String nameWithSuffix) {
 	this();
-	setString(nameWithSuffix);
+	setMetadata(nameWithSuffix);
     }
 
     ModListing() {
 	super();
     }
 
-    final void setString(String in) {
-	String upper = in.toUpperCase();
-	if (upper.contains(".ESM")) {
-	    setMasterTag(true);
-	    in = in.substring(0, upper.indexOf(".ES"));
-	} else if (upper.contains(".ESP")) {
-	    setMasterTag(false);
-	    in = in.substring(0, upper.indexOf(".ES"));
-	} else if (upper.contains(".ESL")) {
-	    lightPlugin = true;
-	    in = in.substring(0, upper.indexOf(".ES"));
-	}
-	mast.setString(in);
-	strHash = 259 + this.mast.hashUpperCaseCode();
+    final void setMetadata(String in) {    
+        suffix = getSuffix(in);
+        if (hasSuffix()) {
+            String upper = in.toUpperCase();
+            if (upper.contains(".ESM")) {
+                setMasterTag(true);
+            } else if (upper.contains(".ESP")) {
+                setMasterTag(false);
+            } else if (upper.contains(".ESL")) {
+                lightPlugin = true;
+            }
+            mast.setMetadata(in.replace(suffix, ""));
+            return;
+        }
+        mast.setMetadata(in);
+    }
+
+    protected boolean hasSuffix() {
+        return suffix != null;
+    }
+    
+    private String getSuffix(String nameWithSuffix) {
+        var suffixIndex = nameWithSuffix.toUpperCase().indexOf(".ES");
+        if (suffixIndex != -1) {
+            return nameWithSuffix.substring(suffixIndex);
+        }
+        return null;
     }
 
     /**
@@ -81,6 +93,9 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
      */
     @Override
     public String print() {
+        if (hasSuffix()) {
+            return getPluginNameWithSuffix(suffix);
+        }
 	if (lightPlugin) {
             return getPluginNameWithSuffix(".esl");
         }
@@ -111,12 +126,20 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
 
     @Override
     void export(ModExporter out) throws IOException {
-	mast.string = print(); // Put the suffix in the record
+	mast.string = getMastStringWithSuffix();
 	mast.export(out);
 	SubData data = new SubData("DATA");
 	data.initialize(8);
 	data.export(out);
-	setString(print()); // Take suffix back out of record
+	setMetadataNoSuffix(); 
+    }
+
+    private String getMastStringWithSuffix() {
+        return this.print();
+    }
+
+    private void setMetadataNoSuffix() {
+        setMetadata(this.printNoSuffix());
     }
 
     @Override
@@ -124,7 +147,7 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
 	switch (getNextType(in)) {
 	    case "MAST":
 		mast.parseData(in, srcMod);
-		setString(mast.string);
+		setMetadata(mast.string);
 	}
     }
 
@@ -186,9 +209,13 @@ public class ModListing extends SubRecord<ModListing> implements Comparable {
      */
     @Override
     public int hashCode() {
-	int hash = strHash; 
+	int hash = getHashCodeBasis(); 
 	hash = 37 * hash + (this.master ? 1 : 0);
 	return hash;
+    }
+
+    private int getHashCodeBasis() {
+        return 259 + this.mast.hashUpperCaseCode();
     }
 
     /**

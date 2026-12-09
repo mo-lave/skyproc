@@ -6,6 +6,7 @@ package skyproc;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import lev.Ln;
@@ -64,7 +65,7 @@ public class SkyProcTester {
         this.importer = importer;
     }
 
-    private static class ModTestPackage 
+    public static class ModTestPackage 
     {
         ModListing main;
         ModListing[] importList;
@@ -161,14 +162,15 @@ public class SkyProcTester {
         {
             patch.addMaster(depend);
         }
+        var dataPath = SPGlobal.getDataPath();
 	try {
-	    patch.export(new File(SPGlobal.pathToDataFixed + patch.getName()));
+	    patch.export(Paths.get(dataPath, patch.getName()).toFile());
 	} catch (BadRecord ex) {
 	    SPGlobal.logException(ex);
 	    System.out.println("Record Lengths were off.");
 	}
-	passed = passed && NiftyFunc.validateRecordLengths(SPGlobal.pathToDataFixed + "Test.esp", 10);
-	File validF = new File("Validation Files/" + type.toString() + "_" + p.main.printNoSuffix() + ".esp");
+	passed = passed && NiftyFunc.validateRecordLengths(Paths.get(dataPath, "Test.esp").toString(), 10);
+	File validF = Paths.get("Validation Files", type.toString() + "_" + p.main.printNoSuffix() + ".esp").toFile();
 	if (validF.isFile()) {
 	    passed = Ln.validateCompare(SPGlobal.pathToDataFixed + "Test.esp", validF.getPath(), 10) && passed;
 	} else {
@@ -235,7 +237,7 @@ public class SkyProcTester {
 	}
     }
 
-    private static void setSkyProcGlobal() {
+    static void setSkyProcGlobal() {
 	SPGlobal.createGlobalLog();
 	LDebug.timeElapsed = true;
 	SPGlobal.streamMode = streaming;
