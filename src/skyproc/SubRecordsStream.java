@@ -16,8 +16,49 @@ import skyproc.exceptions.BadRecord;
  *
  * @author Justin Swanson
  */
-class SubRecordsStream extends SubRecordsDerived {
+public class SubRecordsStream extends SubRecordsDerived {
 
+    private class ImportParser {
+        private final LImport input;
+        private final SubRecordsStream stream;
+        private final Boolean isStreamMode;
+        
+        public ImportParser(LImport input, SubRecordsStream stream, Boolean isStreamMode) {
+            this.input = input;
+            this.stream = stream;
+            this.isStreamMode = isStreamMode;
+        }
+        
+        public LImport parse(String nextType, Mod srcMod) throws BadParameter, BadRecord, DataFormatException {
+            if (this.isStreamedRecord()) {
+                return this.parseStreamedRecordData(nextType);
+            }
+            SubRecord record = stream.getSilent(nextType);
+            return this.parseRegularRecordData(record, srcMod);
+        }
+        
+        private Boolean isStreamedRecord() {
+            return isStreamMode && (input instanceof RecordShrinkArray || input instanceof LInChannel);
+        }
+        
+        private LImport parseStreamedRecordData(String nextType) {
+            String standardType = prototype.get(nextType).getType();
+            if (!pos.containsKey(standardType)) {
+                long position = input.pos();
+                pos.put(standardType, new RecordLocation(position));
+            } else {
+                pos.get(standardType).num++;
+            }
+            input.skip(prototype.get(nextType).getRecordLength(input));
+            return input;
+        }
+
+        private LImport parseRegularRecordData(SubRecord record, Mod srcMod) throws BadParameter, BadRecord, DataFormatException  {
+            record.parseData(record.extractRecordData(input), srcMod);
+            return input;
+        }
+    }
+    
     protected Map<String, RecordLocation> pos = new HashMap<>(0);
     MajorRecord major;
 
@@ -103,23 +144,20 @@ class SubRecordsStream extends SubRecordsDerived {
     @Override
     void importSubRecord(LImport in, Mod srcMod) throws BadRecord, DataFormatException, BadParameter {
 	String nextType = Record.getNextType(in);
-	if (contains(nextType)) {
-	    if (SPGlobal.streamMode && (in instanceof RecordShrinkArray || in instanceof LInChannel)) {
-		String standardType = prototype.get(nextType).getType();
-		if (!pos.containsKey(standardType)) {
-		    long position = in.pos();
-		    pos.put(standardType, new RecordLocation(position));
-		} else {
-		    pos.get(standardType).num++;
-		}
-		in.skip(prototype.get(nextType).getRecordLength(in));
-	    } else {
-		SubRecord record = getSilent(nextType);
-		record.parseData(record.extractRecordData(in), srcMod);
-	    }
-	} else {
-	    throw new BadRecord(getTypes().get(0).toString() + " doesn't know what to do with a " + nextType.toString() + " record.");
-	}
+        parseSubRecord(nextType, in, srcMod);
+    }
+
+    public LImport parseSubRecord(String nextType, LImport in, Mod srcMod) throws BadParameter, BadRecord, DataFormatException {
+        if (contains(nextType)) {
+            return new ImportParser(in, this, SPGlobal.streamMode).parse(nextType, srcMod);
+        }
+        throw throwBadRecord(nextType);
+    }
+    
+    private BadRecord throwBadRecord(String nextType) throws BadRecord {
+        var pluginName = this.major.getModImportedFrom();
+        var editorID = this.major.getEDID();
+        return new BadRecord(String.format("Form %s, Mod %s: %s", editorID, pluginName, getTypes().get(0) + " doesn't know what to do with " + getArticle(nextType) + " " + nextType + " record."));
     }
 
     public SubRecord getSilent(String nextType) {
@@ -154,6 +192,16 @@ class SubRecordsStream extends SubRecordsDerived {
 		}
 	    }
 	}
+    }
+
+    private String getArticle(String nextType) {
+        // Reference: http://web.archive.org/web/20260119144218/https://www.geeksforgeeks.org/java/java-program-to-check-whether-the-character-is-vowel-or-consonant/
+        String vowels = "aeiouAEIOU";
+        final boolean isVowel = vowels.indexOf(nextType.charAt(0)) == -1;
+        if (isVowel) {
+            return "a";
+        }
+        return "an";
     }
 
     protected static class RecordLocation {

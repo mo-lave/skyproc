@@ -280,7 +280,7 @@ public abstract class MajorRecord extends Record implements Serializable {
         if (SPGlobal.getGlobalPatch().equals(srcMod)) {
             edid = Consistency.edidFilter(edid);
             Consistency.syncIDwithEDID(edid, this);
-            subRecords.getSubString("EDID").setString(edid);
+            subRecords.getSubString("EDID").setMetadata(edid);
         }
     }
 
