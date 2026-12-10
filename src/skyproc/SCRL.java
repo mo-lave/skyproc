@@ -34,6 +34,10 @@ public class SCRL extends MagicItem {
             reposition("EFID");
             add(SubString.getNew("ICON", true));
             add(SubString.getNew("MICO", true));
+            final String pickUpSoundSubFormType = "YNAM";
+            add(new SubForm(pickUpSoundSubFormType));
+            final String putDownSoundSubFormType = "ZNAM";
+            add(new SubForm(putDownSoundSubFormType));
 	}
     };
     
