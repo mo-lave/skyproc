@@ -68,7 +68,7 @@ abstract class SubRecords implements Serializable, Iterable<SubRecord> {
     }
 
     public void setSubString(String in, String str) {
-	getSubString(in).setString(str);
+	getSubString(in).setMetadata(str);
     }
 
     public SubStringPointer getSubStringPointer(String in) {

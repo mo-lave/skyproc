@@ -70,7 +70,7 @@ public class TXST extends MajorRecord implements Iterable<String> {
     public void setNthMap(int i, String path) {
 	SubString map = getNthMapInternal(i);
 	if (map != null) {
-	    map.setString(path);
+	    map.setMetadata(path);
 	}
     }
 

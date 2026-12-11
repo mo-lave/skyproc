@@ -101,4 +101,14 @@ abstract public class SubRecord<T> extends Record {
         }
         return o;
     }
+
+    /**
+     * Verifies if the subrecord type is specified in any Major Record
+     *
+     * @param subRecordType The subrecord type
+     * @return A true or false response.
+     */
+    Boolean isSubRecordTypeSpecifiedInMajorRecords(String subRecordType) {
+        return SubRecord.typeLists.containsKey(subRecordType);
+    }
 }

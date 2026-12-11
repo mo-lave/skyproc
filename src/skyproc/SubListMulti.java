@@ -17,7 +17,7 @@ import skyproc.exceptions.BadRecord;
  *
  * @author Justin Swanson
  */
-class SubListMulti<T extends SubRecord> extends SubList {
+public class SubListMulti<T extends SubRecord> extends SubList {
 
     Map<String, SubRecord> prototypes = new HashMap<>(2);
 
@@ -63,6 +63,6 @@ class SubListMulti<T extends SubRecord> extends SubList {
 
     @Override
     SubRecord getNew(String type) {
-	return new SubListMulti(this);
+	return prototypes.get(type);
     }
 }

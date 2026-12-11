@@ -17,7 +17,7 @@ import skyproc.genenums.DeliveryType;
 public class SCRLNGTest {
     
     protected class SCRLSubType extends SCRL {
-        public SubPrototype getPrototype() {
+        public SubPrototype getSubRecordsPrototype() {
             return this.subRecords.getPrototype();
         }
     }
@@ -25,7 +25,7 @@ public class SCRLNGTest {
     public SCRLNGTest() {
     }
 
-    @DataProvider(name = "subTypes")
+    @DataProvider(name = "subRecordTypes")
     public static Object[][] testTypes() {
        return new Object[][] {
            {"YNAM", SubForm.class },
@@ -33,11 +33,11 @@ public class SCRLNGTest {
        };
     }
     
-    @Test(dataProvider = "subTypes")
-    public void testSCRL_HasYNAM(String subType, Class subTypeClass ) {
+    @Test(dataProvider = "subRecordTypes")
+    public void testSCRL_SupportsSubRecordTypes(String subType, Class subTypeClass ) {
         var form = new SCRLSubType();
-        var subForm = form.getPrototype().get(subType);
-        Assert.assertEquals(subForm.getClass(), subTypeClass, "Subrecord not found;");
+        var subForm = form.getSubRecordsPrototype().get(subType);
+        Assert.assertEquals(subForm.getClass(), subTypeClass, "Subrecord type not found;");
     }
     
 }

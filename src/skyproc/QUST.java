@@ -59,6 +59,7 @@ public class QUST extends MajorRecordNamed {
 	    add(new SubList<>(new Condition()));
             add(new KeywordSet());
 	    add(new SubListCounted<>("COCT", 4, new SubFormInt("CNTO")));
+	    add(new SubListCounted<>("COCT", 4, new SubFormInt("COED")));
             add(new SubForm("SPOR"));
             add(new SubForm("OCOR"));
             add(new SubForm("GWOR"));
@@ -221,6 +222,14 @@ public class QUST extends MajorRecordNamed {
 	public FormID getUniqueActor() {
 	    return FormID.NULL;
 	}
+        
+        /**
+	 *
+	 * @return the available fields of this items subrecords
+	 */
+        public SubPrototype getSubRecordsPrototype() {
+            return subRecords.getPrototype();
+        }
     }
 
     /**

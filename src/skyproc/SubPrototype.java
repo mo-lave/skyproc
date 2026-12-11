@@ -11,7 +11,7 @@ import java.util.*;
  *
  * @author Justin Swanson
  */
-abstract class SubPrototype implements Serializable {
+public abstract class SubPrototype implements Serializable {
 
     protected ArrayList<String> listExport = new ArrayList<>();
     protected Map<String, SubRecord> map = new HashMap<>(0);
