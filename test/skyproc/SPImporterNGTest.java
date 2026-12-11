@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import lev.Ln;
 import org.testng.Assert;
 import org.testng.annotations.*;
@@ -22,7 +23,10 @@ import skyproc.exceptions.*;
  */
 public class SPImporterNGTest {
     
-    public SPImporterNGTest() {
+    protected class TestSPImporter extends SPImporter {
+        public TestSPImporter(String gameInstallationPath, String modManagerProfilePath) {
+            super(gameInstallationPath, modManagerProfilePath);
+        }
     }
     
     protected final GRUP_TYPE testGroupType = GRUP_TYPE.GMST;
@@ -55,9 +59,10 @@ public class SPImporterNGTest {
     }
     
     protected SPImporter createSPImporter() {
-        final String modOrganizerProfilePath = "Validation Files/ModOrganizerTestInstance/profiles/Test";
+        final String gameInstallationPath = Paths.get("Validation Files", "TestGameInstallation").toString();
+        final String modOrganizerProfilePath = Paths.get("Validation Files", "ModOrganizerTestInstance", "profiles", "Test").toString();
         
-        return new SPImporter(modOrganizerProfilePath);
+        return new TestSPImporter(gameInstallationPath, modOrganizerProfilePath);
     }
 
     @Test
@@ -80,8 +85,6 @@ public class SPImporterNGTest {
     }
     
     protected SPImporter importMasterAndPluginUnderTest(String pluginUnderTest, Boolean isPluginUnderTestMaster, String... masterPluginNames) throws BadMod, MissingMaster {
-        final Boolean isPluginMaster = true;
-        
         var importer = createSPImporter();
         
         for (var masterPluginName : masterPluginNames) {
@@ -98,8 +101,8 @@ public class SPImporterNGTest {
     }
 
     @Test
-    public void testgetActiveModList_IncludeCreationClub() throws BadMod, MissingMaster {
-        importMasterAndPluginUnderTest("ccBGSSE00-Dummy.esm", !isPluginMaster, "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm");
+    public void testImportMod_FindCreationClub() throws BadMod, MissingMaster {
+        importMasterAndPluginUnderTest("ccBGSSSE000-Dummy.esm", !isPluginMaster, "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm");
     }
 
     @Test
@@ -124,10 +127,33 @@ public class SPImporterNGTest {
 	return p;
     }
 
-    private static Mod createPatchedMod(GRUP_TYPE type, SkyProcTester.ModTestPackage p) throws IOException, BadRecord, BadMod {
+    protected static Mod createPatchedMod(GRUP_TYPE type, SkyProcTester.ModTestPackage p) throws IOException, BadRecord, BadMod {
 	Mod patch = new Mod(new ModListing("Test.esp"));
 	patch.addAsOverrides(SPDatabase.getMod(p.main), type);
-        patch.export(Paths.get("Validation Files", "ModOrganizerTestInstance", "TestPatchGenerated", patch.getName()).toFile());
+        patch.export(Paths.get("Validation Files", "ModOrganizerTestInstance", "mods", "TestPatchGenerated", patch.getName()).toFile());
         return patch;
+    }
+    
+    @Test
+    public void testGetActiveModList_ImportCreationClub() throws Exception {
+        var importer = createSPImporter();
+        var installationFolder = Paths.get("Validation Files", "TestGameInstallation").toString();
+        var actualModList = SPImporter.getActiveModList(installationFolder, importer)
+            .stream()
+            .map(m -> m.print())
+            .toList();
+        var expectedModList = Arrays.asList(
+          "Skyrim.esm",
+          "Update.esm",
+          "Dawnguard.esm",
+          "HearthFires.esm",
+          "Dragonborn.esm",
+          "ccbgssse000-dummy.esm",
+          "ccbgssse001-dummy.esm",
+          "TestMod.esp"
+        );
+        for (var i = 0; i < expectedModList.size(); ++i) {
+            Assert.assertTrue(expectedModList.get(i).equalsIgnoreCase(actualModList.get(i)));
+        }
     }
 }

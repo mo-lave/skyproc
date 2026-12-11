@@ -10,6 +10,7 @@ import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.URL;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Objects;
 import javax.imageio.ImageIO;
@@ -27,11 +28,17 @@ import skyproc.exceptions.BadRecord;
  * @author Justin Swanson
  */
 public class SUMprogram implements SUM {
+    
+    private class SUMProgramImporter extends SPImporter {
+        public SUMProgramImporter(String gameInstallationPath, String modManagerProfilePath) {
+            super(gameInstallationPath, modManagerProfilePath);
+        }
+    }
 
     private final SPImporter importer;
 
     public SUMprogram(String modManagerProfilePath) {
-        this.importer = new SPImporter(modManagerProfilePath);
+        this.importer = new SUMProgramImporter(Paths.get(SPGlobal.getDataPath(), "..").toString(), modManagerProfilePath);
     }
 
     String version = "1.3.3";
