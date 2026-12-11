@@ -140,6 +140,7 @@ public class SPImporter {
     static public ArrayList<ModListing> getActiveModList(String gameInstallationPath, SPImporter importer) throws java.io.IOException {
         if (SPDatabase.activePlugins.isEmpty()) {
             try {
+                SPGlobal.sync(true);
                 SPDatabase.activePlugins = importer.tryGetActiveModList();
             }
             finally {
@@ -150,23 +151,22 @@ public class SPImporter {
     }
 
     private ArrayList<ModListing> tryGetActiveModList() throws IOException {
-        SPGlobal.sync(true);
         SPGlobal.newSyncLog("Get Active Mod List.txt");
         
         final String logHeader = "IMPORT MODS";
         return new ArrayList(
-            getModsFromPluginsTxt(
+            getPluginsTxtModList(
+                logHeader,
+                getCreationClubModList(
                     logHeader,
-                    getCreationClubModList(
-                            logHeader,
-                            new ArrayList(getImplicitPlugins())
-                    )
+                    new ArrayList(getImplicitModList(SPGlobal.gameName))
+                )
             )
         );
     }
 
-    private List<String> getImplicitPlugins() {
-        final boolean isSkyrim = SPGlobal.gameName.equals("Skyrim");
+    private List<String> getImplicitModList(String gameName) {
+        final boolean isSkyrim = gameName.equals("Skyrim");
         if (isSkyrim) {
             return Collections.unmodifiableList(
                  Arrays.asList(
@@ -232,7 +232,7 @@ public class SPImporter {
         return new BufferedReader(new FileReader(file));
     }
 
-    private ArrayList<ModListing> getModsFromPluginsTxt(String header, ArrayList<String> lines) throws FileNotFoundException, IOException {
+    private ArrayList<ModListing> getPluginsTxtModList(String header, ArrayList<String> lines) throws FileNotFoundException, IOException {
         try {
             return tryGetModsFromPluginsTxt(openPluginFile(), header, lines);
         }catch (java.io.FileNotFoundException e) {
