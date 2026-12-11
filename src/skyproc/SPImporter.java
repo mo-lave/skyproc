@@ -39,6 +39,7 @@ public class SPImporter {
      * Creates a instance of SPImporter with awareness of a mod manager profile's location.
      * This supports mod structures that are outside of the standard game installation.
      * 
+     * @param gameInstallationPath Path to Skyrim installation, this should contain the Data folder and Skyrim.exe
      * @param modManagerProfilePath Path to mod manager profile, this should contain plugins.txt
      */
     protected SPImporter(String gameInstallationPath, String modManagerProfilePath) {
@@ -138,96 +139,130 @@ public class SPImporter {
      */
     static public ArrayList<ModListing> getActiveModList(String gameInstallationPath, SPImporter importer) throws java.io.IOException {
         if (SPDatabase.activePlugins.isEmpty()) {
-            SPGlobal.sync(true);
-            SPGlobal.newSyncLog("Get Active Mod List.txt");
-            String header = "IMPORT MODS";
-            
-            ArrayList<String> lines = new ArrayList<>();
-            
-            //If Skyrim, add Skyrim.esm and Update.esm, as they
-            //are automatically removed from the list, and assumed
-            if (SPGlobal.gameName.equals("Skyrim")) {
-                lines.add("Skyrim.esm");
-                lines.add("Update.esm");
-                lines.add("Dawnguard.esm");
-                lines.add("HearthFires.esm");
-                lines.add("Dragonborn.esm");
+            try {
+                SPDatabase.activePlugins = importer.tryGetActiveModList();
             }
-            
-            lines = importer.getCreationClubModList(header, lines);
-
-            SPDatabase.activePlugins = importer.getModsFromPluginsTxt(header, lines);
+            finally {
+                SPGlobal.sync(false);
+            }
         }
         return SPDatabase.activePlugins;
     }
 
-    private ArrayList<ModListing> getModsFromPluginsTxt(String header, ArrayList<String> lines) throws FileNotFoundException, IOException {
-        //Open Plugin file
-        BufferedReader modFileReader;
-        String dataFolder = SPGlobal.getPluginsTxt(modManagerProfilePath);
-        modFileReader = new BufferedReader(new FileReader(dataFolder));
+    private ArrayList<ModListing> tryGetActiveModList() throws IOException {
+        SPGlobal.sync(true);
+        SPGlobal.newSyncLog("Get Active Mod List.txt");
+        
+        final String logHeader = "IMPORT MODS";
+        return new ArrayList(
+            getModsFromPluginsTxt(
+                    logHeader,
+                    getCreationClubModList(
+                            logHeader,
+                            new ArrayList(getImplicitPlugins())
+                    )
+            )
+        );
+    }
+
+    private List<String> getImplicitPlugins() {
+        final boolean isSkyrim = SPGlobal.gameName.equals("Skyrim");
+        if (isSkyrim) {
+            return Collections.unmodifiableList(
+                 Arrays.asList(
+                    "Skyrim.esm",
+                    "Update.esm",
+                    "Dawnguard.esm",
+                    "HearthFires.esm",
+                    "Dragonborn.esm"
+                )
+            );
+        }
+        return null;
+    }
+
+    private ArrayList<String> getCreationClubModList(String header, ArrayList<String> lines) throws FileNotFoundException, IOException {
         try {
-            String line = modFileReader.readLine();
-            SPGlobal.logSync(header, "Loading in Active Plugins");
-            File pluginName;
-            while (line != null) {
-                if (line.contains("#")) {
-                    line = line.substring(0, line.indexOf("#"));
-                }
-                line = line.trim();
-                SPGlobal.logSync(header, "Checking mod: " + line);
-                if (line.startsWith("*")) {
-                    line = line.substring(1);
-                    if (!line.equals("")) {
-                        pluginName = addMod(line);
-                        ModListing nextMod = new ModListing(line);
-                        if (SPGlobal.noModsAfter && nextMod.equals(SPGlobal.getGlobalPatch().getInfo())) {
-                            SPGlobal.logSync(header, "Skipping the remaining mods as they were after the patch.");
-                            break;
-                        } else if (SPGlobal.shouldImport(nextMod) && SPGlobal.shouldImport(line)) {
-                            if (pluginName.isFile()) {
-                                if (Ln.indexOfIgnoreCase(lines, line) == -1) {
-                                    SPGlobal.logSync(header, "Adding mod: " + line);
-                                    lines.add(line);
-                                } else if (SPGlobal.logging()) {
-                                    SPGlobal.logSync(header, "Mod was already added: ", line);
-                                }
-                            } else if (SPGlobal.logging()) {
-                                SPGlobal.logSync(header, "Mod didn't exist: ", line);
-                            }
-                        } else if (SPGlobal.logging()) {
-                            SPGlobal.logSync(header, "Mod was on the list to skip: " + line);
-                        }
-                    }
-                }
-                line = modFileReader.readLine();
-            }
-            SPGlobal.sync(false);
-            return sortModListings(lines);
+            return tryGetCreationClubModList(openCreationClubPluginFile(), header, lines);
         }catch (java.io.FileNotFoundException e) {
             SPGlobal.logException(e);
-            SPGlobal.sync(false);
             throw e;
         }catch (java.io.IOException e) {
             SPGlobal.logException(e);
-            SPGlobal.sync(false);
             throw e;
         }
     }
 
-    private ArrayList<String> getCreationClubModList(String header, ArrayList<String> lines) throws FileNotFoundException, IOException {
-        BufferedReader creationClubModFileReader = openCreationClubPluginFile();
+    private ArrayList<String> tryGetCreationClubModList(BufferedReader creationClubModFileReader, String header, ArrayList<String> lines) throws IOException {
+        String line = creationClubModFileReader.readLine();
+        SPGlobal.logSync(header, "Loading in Creation Club Plugins");
+        File pluginName;
+        while (line != null) {
+            line = line.trim();
+            SPGlobal.logSync(header, "Checking mod: " + line);
+            if (!line.equals("")) {
+                pluginName = addMod(line);
+                ModListing nextMod = new ModListing(line);
+                if (SPGlobal.shouldImport(nextMod) && SPGlobal.shouldImport(line)) {
+                    if (pluginName.isFile()) {
+                        if (Ln.indexOfIgnoreCase(lines, line) == -1) {
+                            SPGlobal.logSync(header, "Adding mod: " + line);
+                            lines.add(line);
+                        } else if (SPGlobal.logging()) {
+                            SPGlobal.logSync(header, "Mod was already added: ", line);
+                        }
+                    } else if (SPGlobal.logging()) {
+                        SPGlobal.logSync(header, "Mod didn't exist: ", line);
+                    }
+                } else if (SPGlobal.logging()) {
+                    SPGlobal.logSync(header, "Mod was on the list to skip: " + line);
+                }
+            }
+            line = creationClubModFileReader.readLine();
+        }
+        SPDatabase.activePlugins = sortModListings(lines);
+        return lines;
+    }
+
+    private BufferedReader openCreationClubPluginFile() throws FileNotFoundException {
+        return openFileForReading(Paths.get(this.gameInstallationPath, "Skyrim.ccc").toFile());
+    }
+    
+    private BufferedReader openFileForReading(File file) throws FileNotFoundException {
+        return new BufferedReader(new FileReader(file));
+    }
+
+    private ArrayList<ModListing> getModsFromPluginsTxt(String header, ArrayList<String> lines) throws FileNotFoundException, IOException {
         try {
-            String line = creationClubModFileReader.readLine();
-            SPGlobal.logSync(header, "Loading in Creation Club Plugins");
-            File pluginName;
-            while (line != null) {
-                line = line.trim();
-                SPGlobal.logSync(header, "Checking mod: " + line);
+            return tryGetModsFromPluginsTxt(openPluginFile(), header, lines);
+        }catch (java.io.FileNotFoundException e) {
+            SPGlobal.logException(e);
+            throw e;
+        }catch (java.io.IOException e) {
+            SPGlobal.logException(e);
+            throw e;
+        }
+    }
+
+    private ArrayList<ModListing> tryGetModsFromPluginsTxt(BufferedReader modFileReader, String header, ArrayList<String> lines) throws IOException {
+        String line = modFileReader.readLine();
+        SPGlobal.logSync(header, "Loading in Active Plugins");
+        File pluginName;
+        while (line != null) {
+            if (line.contains("#")) {
+                line = line.substring(0, line.indexOf("#"));
+            }
+            line = line.trim();
+            SPGlobal.logSync(header, "Checking mod: " + line);
+            if (line.startsWith("*")) {
+                line = line.substring(1);
                 if (!line.equals("")) {
                     pluginName = addMod(line);
                     ModListing nextMod = new ModListing(line);
-                    if (SPGlobal.shouldImport(nextMod) && SPGlobal.shouldImport(line)) {
+                    if (SPGlobal.noModsAfter && nextMod.equals(SPGlobal.getGlobalPatch().getInfo())) {
+                        SPGlobal.logSync(header, "Skipping the remaining mods as they were after the patch.");
+                        break;
+                    } else if (SPGlobal.shouldImport(nextMod) && SPGlobal.shouldImport(line)) {
                         if (pluginName.isFile()) {
                             if (Ln.indexOfIgnoreCase(lines, line) == -1) {
                                 SPGlobal.logSync(header, "Adding mod: " + line);
@@ -242,27 +277,16 @@ public class SPImporter {
                         SPGlobal.logSync(header, "Mod was on the list to skip: " + line);
                     }
                 }
-                line = creationClubModFileReader.readLine();
             }
-            SPGlobal.sync(false);
-            SPDatabase.activePlugins = sortModListings(lines);
-        }catch (java.io.FileNotFoundException e) {
-            SPGlobal.logException(e);
-            SPGlobal.sync(false);
-            throw e;
-        }catch (java.io.IOException e) {
-            SPGlobal.logException(e);
-            SPGlobal.sync(false);
-            throw e;
+            line = modFileReader.readLine();
         }
-        return lines;
+        return sortModListings(lines);
     }
 
-    private BufferedReader openCreationClubPluginFile() throws FileNotFoundException {
-        var creationClubModListPath = Paths.get(this.gameInstallationPath, "Skyrim.ccc").toFile();
-        var creationClubModFileReader = new BufferedReader(new FileReader(creationClubModListPath));
-        return creationClubModFileReader;
+    private BufferedReader openPluginFile() throws IOException, FileNotFoundException {
+        return openFileForReading(Paths.get(SPGlobal.getPluginsTxt(modManagerProfilePath)).toFile());
     }
+    
     protected File addMod(String pluginName) {
         return getPluginFilePaths(pluginName).toFile();
     }
@@ -314,7 +338,7 @@ public class SPImporter {
         return importer.sortModListings(out);
     }
 
-    ArrayList<ModListing> sortModListings(ArrayList<String> lines) {
+    ArrayList<ModListing> sortModListings(List<String> lines) {
         SPGlobal.sync(true);
         //Read it input
         ArrayList<String> esms = new ArrayList<>();

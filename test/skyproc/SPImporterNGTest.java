@@ -152,6 +152,7 @@ public class SPImporterNGTest {
           "ccbgssse001-dummy.esm",
           "TestMod.esp"
         );
+
         for (var i = 0; i < expectedModList.size(); ++i) {
             Assert.assertTrue(expectedModList.get(i).equalsIgnoreCase(actualModList.get(i)));
         }
