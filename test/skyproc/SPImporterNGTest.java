@@ -157,4 +157,15 @@ public class SPImporterNGTest {
             Assert.assertTrue(expectedModList.get(i).equalsIgnoreCase(actualModList.get(i)));
         }
     }
+
+    @Test
+    public void testImportMod_FindsStringsFiles() throws Exception {
+        assertStringsPrecence("ccbgssse000-dummy.esm", true);
+        assertStringsPrecence("ccbgssse001-dummy.esm", false);
+    }
+
+    protected void assertStringsPrecence(String pluginName, Boolean isStringsFileExpectedPresent) throws MissingMaster, BadMod {
+        var importer = importMasterAndPluginUnderTest(pluginName, !isPluginMaster, "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm");
+        Assert.assertEquals(importer.containsWarning(pluginName, "did not have Strings files"), !isStringsFileExpectedPresent);
+    }
 }

@@ -18,6 +18,8 @@ import lev.Ln;
 import skyproc.exceptions.BadParameter;
 import io.airlift.compress.lz4.Lz4Decompressor;
 import java.nio.ByteBuffer;
+import java.nio.file.FileVisitOption;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 
 /**
@@ -316,7 +318,7 @@ public class BSA {
      * @throws DataFormatException
      */
     static public LShrinkArray getUsedFile(String filePath) throws IOException, DataFormatException {
-        File outsideBSA = new File(getPathToData() + filePath);
+        File outsideBSA = new File(getPathToData(SPImporter.createDefaultImporter()) + filePath);
         if (outsideBSA.isFile()) {
             SPGlobal.logSpecial(LogTypes.BSA, header, "Loaded from loose files: " + outsideBSA.getPath());
             return new LShrinkArray(outsideBSA);
@@ -340,7 +342,7 @@ public class BSA {
     }
     
     static void loadPluginLoadOrder() {
-        loadPluginLoadOrder(new SPImporter());
+        loadPluginLoadOrder(SPImporter.createDefaultImporter());
     }
 
     static void loadPluginLoadOrder(SPImporter importer) {
@@ -354,7 +356,7 @@ public class BSA {
             ArrayList<ModListing> activeMods = SPImporter.getActiveModList(importer);
             for (ModListing m : activeMods) {
                 if (!pluginLoadOrder.containsKey(m)) {
-                    BSA bsa = getBSA(m);
+                    BSA bsa = getBSA(importer, m);
                     if (bsa != null) {
                         pluginLoadOrder.put(m, bsa);
                     }
@@ -368,7 +370,7 @@ public class BSA {
     }
     
     static void loadResourceLoadOrder() {
-        loadResourceLoadOrder(new SPImporter());
+        loadResourceLoadOrder(SPImporter.createDefaultImporter());
     }
 
     static void loadResourceLoadOrder(SPImporter importer) {
@@ -491,9 +493,9 @@ public class BSA {
             }
 
             // Get BSAs loaded from all active pluging's plugin.ini files
-            ArrayList<ModListing> activeMods = importer.getActiveModList();
+            ArrayList<ModListing> activeMods = SPImporter.getActiveModList();
             for (ModListing m : activeMods) {
-                File pluginIni = new File(getPathToData() + Ln.changeFileTypeTo(m.print(), "ini"));
+                File pluginIni = new File(getPathToData(importer) + Ln.changeFileTypeTo(m.print(), "ini"));
                 if (pluginIni.exists()) {
                     LInChannel input = new LInChannel(pluginIni);
 
@@ -523,7 +525,7 @@ public class BSA {
 
             resourceLoadOrder = new ArrayList<>(resources.size());
             for (String s : resources) {
-                File bsaPath = Paths.get(getPathToData(), s).toFile();
+                File bsaPath = Paths.get(getPathToData(importer), s).toFile();
                 if (bsaPath.exists()) {
                     try {
                         if (SPGlobal.logging()) {
@@ -553,8 +555,8 @@ public class BSA {
         }
     }
 
-    private static String getPathToData() {
-        return SPGlobal.getDataPath();
+    private static String getPathToData(SPImporter importer) {
+        return importer.getDataPath().toString();
     }
 
     static ArrayList<String> processINIline(String in) {
@@ -771,7 +773,7 @@ public class BSA {
     }
 
     static ArrayList<BSA> getResourceBSAa() {
-        return getResourceBSAa(new SPImporter());
+        return getResourceBSAa(SPImporter.createDefaultImporter());
     }
     
     static ArrayList<BSA> getResourceBSAa(SPImporter importer) {
@@ -782,7 +784,7 @@ public class BSA {
     }
     
     static ArrayList<BSA> getPluginBSAs() {
-        return getPluginBSAs(new SPImporter());
+        return getPluginBSAs(SPImporter.createDefaultImporter());
     }
 
     static ArrayList<BSA> getPluginBSAs(SPImporter importer) {
@@ -799,35 +801,56 @@ public class BSA {
      * @return
      */
     static public BSA getBSA(ModListing m) {
+        return getBSA(SPImporter.createDefaultImporter(), m);
+    }
+    
+    /**
+     * Returns BSA object associated with modlisting, or null if there is none.
+     *
+     * @param importer SkyProc instance with customized configuration
+     * @param m
+     * @return
+     */
+    static public BSA getBSA(SPImporter importer, ModListing m) {
         if (pluginLoadOrder.containsKey(m)) {
             return pluginLoadOrder.get(m);
         }
 
-        File bsaPath = Paths.get(getPathToData(), Ln.changeFileTypeTo(m.print(), "bsa")).toFile();
-        if (bsaPath.exists()) {
-            try {
-                BSA bsa;
-                if (!bsaLookup.containsKey(bsaPath.getPath().toUpperCase()))
+        try {
+            File bsaFile = getBSAFile(importer, m);
+            
+            if (bsaFile == null && SPGlobal.logging()) {
+                if (SPGlobal.logging())
                 {
-                    bsa = new BSA(bsaPath, false);
-                    bsaLookup.put(bsaPath.getPath().toUpperCase(), bsa);
+                    SPGlobal.logSpecial(LogTypes.BSA, header, "  BSA skipped because it didn't exist: " + bsaFile);
                 }
-                else
-                {
-                    bsa = bsaLookup.get(bsaPath.getPath().toUpperCase());
-                }
-                pluginLoadOrder.put(m, bsa);
-                return bsa;
-            } catch (IOException | BadParameter ex) {
-                logBSAError(m.printNoSuffix() + ".bsa", ex);
                 return null;
             }
+            
+            BSA bsa;
+            if (!bsaLookup.containsKey(bsaFile.getPath().toUpperCase()))
+            {
+                bsa = new BSA(bsaFile, false);
+                bsaLookup.put(bsaFile.getPath().toUpperCase(), bsa);
+            }
+            else
+            {
+                bsa = bsaLookup.get(bsaFile.getPath().toUpperCase());
+            }
+            pluginLoadOrder.put(m, bsa);
+            return bsa;
+        } catch (IOException | BadParameter ex) {
+            logBSAError(m.printNoSuffix() + ".bsa", ex);
+            return null;
         }
+    }
 
-        if (SPGlobal.logging()) {
-            SPGlobal.logSpecial(LogTypes.BSA, header, "  BSA skipped because it didn't exist: " + bsaPath);
-        }
-        return null;
+    private static File getBSAFile(SPImporter importer, ModListing m) throws IOException {
+        var match = Files.walk(Paths.get(getPathToData(importer)), FileVisitOption.FOLLOW_LINKS)
+                .filter(p -> p.getFileName().toString().equalsIgnoreCase(Ln.changeFileTypeTo(m.print(), "bsa")))
+                .findFirst();
+        
+        return match.isPresent() ? match.get().toFile() : null;
     }
 
     /**
@@ -846,7 +869,17 @@ public class BSA {
      * @return
      */
     static public boolean hasBSA(ModListing m) {
-        File bsaPath = new File(getPathToData() + Ln.changeFileTypeTo(m.print(), "bsa"));
+        return hasBSA(SPImporter.createDefaultImporter(), m);
+    }
+
+    /**
+     *
+     * @param importer
+     * @param m
+     * @return
+     */
+    static public boolean hasBSA(SPImporter importer, ModListing m) {
+        File bsaPath = new File(getPathToData(importer) + Ln.changeFileTypeTo(m.print(), "bsa"));
         return bsaPath.exists();
     }
 

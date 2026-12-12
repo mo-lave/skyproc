@@ -406,23 +406,23 @@ public class Mod implements Comparable, Iterable<GRUP> {
         return out;
     }
 
-    void openStringStreams() {
+    public void openStringStreams(SPImporter importer) {
         if (this.isFlag(Mod_Flags.STRING_TABLED)) {
             for (Files f : SubStringPointer.Files.values()) {
-                addStream(stringStreams, f);
+                addStream(importer, stringStreams, f);
             }
         }
     }
 
-    void addStream(Map<SubStringPointer.Files, LImport> streams, SubStringPointer.Files file) {
+    void addStream(SPImporter importer, Map<SubStringPointer.Files, LImport> streams, SubStringPointer.Files file) {
         try {
             String stringPath = SPImporter.getStringFilePath(this, language, file);
             File stringFile = new File(SPGlobal.pathToDataFixed + stringPath);
             if (stringFile.isFile()) {
                 streams.put(file, new LInChannel(stringFile));
                 return;
-            } else if (BSA.hasBSA(getInfo())) {
-                BSA bsa = BSA.getBSA(getInfo());
+            } else if (BSA.hasBSA(importer, getInfo())) {
+                BSA bsa = BSA.getBSA(importer, getInfo());
                 if (bsa.hasFile(stringPath)) {
                     LByteChannel stream = new LByteChannel();
                     stream.openStream(bsa.getFile(stringPath));

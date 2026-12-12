@@ -26,6 +26,7 @@ public class SPImporter {
     private static String debugPath = "Mod Import/";
     private String gameInstallationPath;
     private String modManagerProfilePath;
+    private Map<String, ArrayList<String>> warnings;
 
     /**
      * @deprecated A placeholder constructor not meant to be called.<br> An SPImporter
@@ -33,6 +34,11 @@ public class SPImporter {
      * the importControl() function.
      */
     public SPImporter() {
+    }
+    
+    
+    static SPImporter createDefaultImporter() {
+        return new SPImporter();
     }
     
     /**
@@ -45,6 +51,7 @@ public class SPImporter {
     protected SPImporter(String gameInstallationPath, String modManagerProfilePath) {
         this.gameInstallationPath = gameInstallationPath;
         this.modManagerProfilePath = modManagerProfilePath;
+        this.warnings = new HashMap<>();
     }
 
     /**
@@ -56,6 +63,34 @@ public class SPImporter {
      */
     static public void runBackgroundImport() {
         (new Thread(new StartImportThread())).start();
+    }
+
+    public Boolean containsWarning(String pluginName, String content) {
+        String resolvedKey = resolveKey(pluginName);
+        return hasWarningUsingResolvedKey(resolvedKey, content);
+    }
+
+    private Boolean hasWarningUsingResolvedKey(String resolvedKey, String content) {
+        var pluginWarnings = warnings.get(resolvedKey);
+        if (pluginWarnings == null) {
+            return false;
+        }
+        for (var warning : pluginWarnings) {
+            if (warning.contains(content)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String resolveKey(String pluginName) {
+        String resolvedKey = pluginName;
+        for(var plugin : warnings.keySet()) {
+            if (plugin.equalsIgnoreCase(pluginName)) {
+                resolvedKey = plugin;
+            }
+        }
+        return resolvedKey;
     }
 
     private static class StartImportThread implements Runnable {
@@ -406,10 +441,19 @@ public class SPImporter {
     private ArrayList<File> getPluginDirectories() {
         final String parentDirectoryFilePathKeyword = "..";
         var pluginDirectories = new ArrayList<File>();
-        pluginDirectories.add(Paths.get(this.gameInstallationPath, "Data").toFile());
+        pluginDirectories.add(getDataPath().toFile());
         var modManagerModsDirectory = Paths.get(this.modManagerProfilePath, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
         pluginDirectories.addAll(Arrays.asList(modManagerModsDirectory.listFiles()));
         return pluginDirectories;
+    }
+    
+    /**
+     * Gets the game Data path. This should contain all of the plugins and archives the game can see at runtime.
+     *
+     * @return The data folder representation as a Path object
+     */
+    public Path getDataPath() {
+        return Paths.get(this.gameInstallationPath, "Data");
     }
 
     /**
@@ -801,7 +845,7 @@ public class SPImporter {
      * types = new GRUP_TYPE[grup_targets.size()]; types =
      * grup_targets.toArray(types); return importMod(listing, path, types);
      */
-    Mod importMod(ModListing listing, int index, String path, Boolean addtoDb, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
+    public Mod importMod(ModListing listing, int index, String path, Boolean addtoDb, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
         if (!Consistency.isImported()) {
             Consistency.importConsistency(true);
         }
@@ -822,7 +866,7 @@ public class SPImporter {
 
             if (plugin.isFlag(Mod.Mod_Flags.STRING_TABLED)) {
                 importStringLocations(plugin);
-                plugin.openStringStreams();
+                plugin.openStringStreams(this);
             }
 
             GRUPIterator iter = new GRUPIterator(grup_targets, input);
@@ -1194,31 +1238,11 @@ public class SPImporter {
             String strings = getStringFilePath(plugin, l, file);
             File stringsFile = new File(SPGlobal.pathToDataFixed + strings);
 
-            // Open file
             if (stringsFile.isFile()) {
-                // loose strings file
-                LInChannel istream = new LInChannel(stringsFile);
-                // Read header
-                numRecords = istream.extractInt(0, 4);
-                recordsSize = numRecords * 8 + 8;
-                in = new LShrinkArray(istream.extractByteBuffer(4, recordsSize));
-//            } else if (BSA.hasBSA(plugin)) {
-//                //In the plugin's BSA
-//                BSA bsa = BSA.getBSA(plugin);
-//                if (bsa != null) {
-//                    bsa.loadFolders();
-//                    if (bsa.hasFile(strings)) {
-//
-//                        in = bsa.getFile(strings);
-//                        numRecords = in.extractInt(4);
-//                        recordsSize = numRecords * 8 + 8;
-//                        //Skip bytes 4-8
-//                        in.skip(4);
-//                    }
-//                }
+                in = readLooseStringsFile(stringsFile);
             } else {
                 //check for plugin loaded BSA has strings file
-                for (BSA theBSA : BSA.getPluginBSAs(this)) {
+            for (BSA theBSA : BSA.getPluginBSAs(this)) {
                     theBSA.loadFolders();
                     if (!theBSA.hasFile(strings)) {
                         continue;
@@ -1246,22 +1270,46 @@ public class SPImporter {
                     }
                 }
             }
-            // Found strings, read entry pairs
-            if (in != null) {
-                plugin.language = l;
-                for (int i = 0; i < numRecords; i++) {
-                    plugin.stringLocations.get(file).put(in.extractInt(4),
-                            in.extractInt(4) + recordsSize);
-                }
+            final Boolean areStringsFound = in != null;
+            if (areStringsFound) {
+                readEntryPairs(plugin, l, numRecords, file, in, recordsSize);
                 break;
             }
         }
 
         if (in == null) {
-            SPGlobal.logError(header, plugin.toString() + " did not have Strings files (loose or in BSA).");
+            final String pluginName = plugin.toString();
+            final String message = pluginName + " did not have Strings files (loose or in BSA).";
+            this.warnings = setWarning(this.warnings, pluginName, message);
+            SPGlobal.logError(header, message);
         } else if (SPGlobal.logMods) {
             SPGlobal.logMod(plugin, header, "Loaded " + file + " from language: " + plugin.language);
         }
+    }
+
+    private void readEntryPairs(Mod plugin, Language l, int numRecords, Files file, LShrinkArray in, int recordsSize) {
+        plugin.language = l;
+        for (int i = 0; i < numRecords; i++) {
+            plugin.stringLocations.get(file).put(in.extractInt(4),
+                    in.extractInt(4) + recordsSize);
+        }
+    }
+
+    private LShrinkArray readLooseStringsFile(File stringsFile) {
+        LInChannel looseStringsStream = new LInChannel(stringsFile);
+        final int looseStringsHeaderSize = looseStringsStream.extractInt(0, 4);
+        var looseStringsRecordsSize = looseStringsHeaderSize * 8 + 8;
+        return new LShrinkArray(looseStringsStream.extractByteBuffer(4, looseStringsRecordsSize));
+    }
+
+    private Map<String, ArrayList<String>> setWarning(Map<String, ArrayList<String>> allWarnings, final String pluginName, final String message) {
+        var pluginWarnings = allWarnings.get(pluginName);
+        if (pluginWarnings == null) {
+            allWarnings.put(pluginName, new ArrayList(Arrays.asList(message)));
+        } else {
+            pluginWarnings.add(message);
+        }
+        return allWarnings;
     }
 
     static String getStringFilePath(Mod plugin, Language l, SubStringPointer.Files file) {
