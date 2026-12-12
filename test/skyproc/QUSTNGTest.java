@@ -13,21 +13,13 @@ import org.testng.annotations.Test;
  */
 public class QUSTNGTest {
     
-    protected class QUSTSubType extends QUST {
-        public SubRecord getReferenceAliasSubRecord() {
-            final String referenceAliasTypeCode = "ALST";
-            return this.subRecords
-                .getPrototype()
-                .get(referenceAliasTypeCode);
-        }
-    }
-            
     @Test
     public void testQUST_SupportsItemExtraDataAliasSubRecords() {
         final String itemExtraDataAliasItemTypeCode = "COED";
+        final String referenceAliasTypeCode = "ALST";
         Assert.assertTrue(
-            new QUSTSubType()
-                .getReferenceAliasSubRecord()
+            new QUST()
+                .getSubType(referenceAliasTypeCode)
                 .isSubRecordTypeSpecifiedInMajorRecords(itemExtraDataAliasItemTypeCode)
         );
     }

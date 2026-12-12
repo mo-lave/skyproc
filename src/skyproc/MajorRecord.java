@@ -547,4 +547,8 @@ public abstract class MajorRecord extends Record implements Serializable {
         m.majorFlags = Merger.merge(m.majorFlags, no.majorFlags, bo.majorFlags);
         return m;
     }
+    
+    public SubRecord getSubType(String subType) {
+        return this.subRecords.get(subType);
+    }
 }

@@ -63,6 +63,8 @@ public class WTHR extends MajorRecord {
 	    add(new SubData("HNAM"));
 	    add(new SubData("NAM0"));
 	    add(new SubData("FNAM"));
+            final String sunGlareLensFlareSubType = "GNAM";
+	    add(new SubForm(sunGlareLensFlareSubType));
 	    add(new SubData("DATA"));
 	    add(new SubData("NAM1"));
 	    add(new SubList<>(new SubFormInt("SNAM")));

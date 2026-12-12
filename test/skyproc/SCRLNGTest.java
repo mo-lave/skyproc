@@ -4,23 +4,14 @@
  */
 package skyproc;
 
-import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
-import skyproc.genenums.CastType;
-import skyproc.genenums.DeliveryType;
 
 /**
  *
  * @author mo-lave
  */
 public class SCRLNGTest {
-    
-    protected class SCRLSubType extends SCRL {
-        public SubPrototype getSubRecordsPrototype() {
-            return this.subRecords.getPrototype();
-        }
-    }
     
     public SCRLNGTest() {
     }
@@ -35,9 +26,7 @@ public class SCRLNGTest {
     
     @Test(dataProvider = "subRecordTypes")
     public void testSCRL_SupportsSubRecordTypes(String subType, Class subTypeClass ) {
-        var form = new SCRLSubType();
-        var subForm = form.getSubRecordsPrototype().get(subType);
-        Assert.assertEquals(subForm.getClass(), subTypeClass, "Subrecord type not found;");
+        FormAssert.assertSubTypeRecognized(new SCRL(), subType, subTypeClass);
     }
     
 }
