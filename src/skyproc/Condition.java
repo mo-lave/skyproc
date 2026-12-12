@@ -2842,7 +2842,15 @@ public class Condition extends SubShell {
 	/**
 	 *
 	 */
-	CanFlyHere(731);
+	CanFlyHere(731),
+	/**
+	 *
+	 */
+	IsOverEncumbered(734),
+	/**
+	 *
+	 */
+	GetActorWarmth(735);
 	int index;
 
 	P_NoParams(int index) {

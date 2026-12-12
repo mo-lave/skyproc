@@ -32,6 +32,8 @@ class ConditionOption implements Serializable {
     public static ConditionOption getOption(int index) {
 	Enum script = Condition.getScript(index);
 	if (script == null) {
+            // Why: This should not happen. Consult the index numbers in the Function Indices reference.
+            // Reference: http://web.archive.org/web/20261212015538/https://en.uesp.net/wiki/Skyrim_Mod:Function_Indices
 	    SPGlobal.logError("Conditions", "Did not have a script for index: " + index);
 	}
 	ConditionOption out = null;
