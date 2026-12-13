@@ -7,3 +7,6 @@ Its purpose is to facilitate third party creation of smart programs that create 
 This is the continuing development and maintenance fork from Leviathan's Google Code repository since he no longer has time to work on it. It is currently maintained by DienesToo.
 
 Dependency: Lev (https://github.com/NerdDev/Lev.git)
+
+Special Thanks:
+MinisterWody for the [7ZBSA](https://www.nexusmods.com/fallout4/mods/112414?tab=description) utility, allowing easy creation of empty BSA string assets.

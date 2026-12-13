@@ -15,7 +15,7 @@ import skyproc.exceptions.BadRecord;
  *
  * @author Justin Swanson
  */
-class SubStringPointer extends SubRecordTyped {
+public class SubStringPointer extends SubRecordTyped {
 
     SubData data;
     SubString text;
@@ -158,7 +158,7 @@ class SubStringPointer extends SubRecordTyped {
 	}
     }
 
-    enum Files {
+    public enum Files {
 
 	STRINGS, ILSTRINGS, DLSTRINGS;
     }

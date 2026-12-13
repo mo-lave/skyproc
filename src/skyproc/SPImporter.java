@@ -10,6 +10,8 @@ import lev.*;
 import skyproc.MajorRecord.MajorFlags;
 import skyproc.SPGlobal.Language;
 import skyproc.SubStringPointer.Files;
+import skyproc.assetsProcessing.StringAssetsReader;
+import skyproc.assetsProcessing.StringLocationsImporterFactory;
 import skyproc.exceptions.BadMod;
 import skyproc.exceptions.MissingMaster;
 import skyproc.gui.SPProgressBarPlug;
@@ -1213,93 +1215,60 @@ public class SPImporter {
     }
 
     void importStringLocations(Mod mod) {
-        String header = "Importing Strings";
+        String logHeader = "Importing Strings";
         if (SPGlobal.logMods) {
-            SPGlobal.logMod(mod, header, "Importing Strings");
+            SPGlobal.logMod(mod, logHeader, "Importing Strings");
         }
         for (Files f : SubStringPointer.Files.values()) {
             try {
                 importStringLocations(mod, f);
             } catch (IOException | DataFormatException e) {
-                SPGlobal.logError(header, "Error Importing Strings " + f + ": " + e);
+                SPGlobal.logError(logHeader, "Error Importing Strings " + f + ": " + e);
             }
         }
     }
 
     void importStringLocations(Mod plugin, SubStringPointer.Files file) throws FileNotFoundException, IOException, DataFormatException {
+        for (Language l : getPossibleLanguages()) {
+            StringAssetsReader reader = getStringLocationsImporter(plugin, l, file);
+            if (reader != null) {
+                plugin.importStringLocations(file, reader, l);
+                logSuccessfulStringLocationsImportIfLoggingEnabled(plugin, file, l);
+                return;
+            }
+        }
+        warnMissingStringsFiles(plugin);
+
+    }
+    private StringAssetsReader getStringLocationsImporter(Mod plugin, Language l, Files file) throws DataFormatException, IOException {
+        String strings = getStringFilePath(plugin, l, file);
+        var stringLocationsImporter = StringLocationsImporterFactory.createImporter(file, strings);
+        return stringLocationsImporter.createAssetsReader(plugin, this);
+    }
+
+    static String getStringFilePath(Mod plugin, Language l, SubStringPointer.Files file) {
+        return "Strings\\" + plugin.getName().substring(0, plugin.getName().indexOf(".es")) + "_" + l + "." + file;
+    }
+
+
+    private void logSuccessfulStringLocationsImportIfLoggingEnabled(Mod plugin, Files file, Language l) {
+        if (SPGlobal.logMods) {
+            SPGlobal.logMod(plugin, header, "Loaded " + file + " from language: " + l);
+        }
+    }
+
+    private ArrayList<Language> getPossibleLanguages() {
         ArrayList<Language> languageList = new ArrayList<>();
         languageList.add(SPGlobal.language);
         languageList.addAll(Arrays.asList(Language.values()));
-        LShrinkArray in = null;
-        int numRecords = 0;
-        int recordsSize = 0;
-
-        for (Language l : languageList) {
-            String strings = getStringFilePath(plugin, l, file);
-            File stringsFile = new File(SPGlobal.pathToDataFixed + strings);
-
-            if (stringsFile.isFile()) {
-                in = readLooseStringsFile(stringsFile);
-            } else {
-                //check for plugin loaded BSA has strings file
-            for (BSA theBSA : BSA.getPluginBSAs(this)) {
-                    theBSA.loadFolders();
-                    if (!theBSA.hasFile(strings)) {
-                        continue;
-                    }
-                    in = theBSA.getFile(strings);
-                    numRecords = in.extractInt(4);
-                    recordsSize = numRecords * 8 + 8;
-                    //Skip bytes 4-8
-                    in.skip(4);
-                    break;
-                }
-                if (in == null) {
-                    // check for resource loaded BSA with strings file
-                    for (BSA theBSA : BSA.getResourceBSAa(this)) {
-                        theBSA.loadFolders();
-                        if (!theBSA.hasFile(strings)) {
-                            continue;
-                        }
-                        in = theBSA.getFile(strings);
-                        numRecords = in.extractInt(4);
-                        recordsSize = numRecords * 8 + 8;
-                        //Skip bytes 4-8
-                        in.skip(4);
-                        break;
-                    }
-                }
-            }
-            final Boolean areStringsFound = in != null;
-            if (areStringsFound) {
-                readEntryPairs(plugin, l, numRecords, file, in, recordsSize);
-                break;
-            }
-        }
-
-        if (in == null) {
-            final String pluginName = plugin.toString();
-            final String message = pluginName + " did not have Strings files (loose or in BSA).";
-            this.warnings = setWarning(this.warnings, pluginName, message);
-            SPGlobal.logError(header, message);
-        } else if (SPGlobal.logMods) {
-            SPGlobal.logMod(plugin, header, "Loaded " + file + " from language: " + plugin.language);
-        }
+        return languageList;
     }
 
-    private void readEntryPairs(Mod plugin, Language l, int numRecords, Files file, LShrinkArray in, int recordsSize) {
-        plugin.language = l;
-        for (int i = 0; i < numRecords; i++) {
-            plugin.stringLocations.get(file).put(in.extractInt(4),
-                    in.extractInt(4) + recordsSize);
-        }
-    }
-
-    private LShrinkArray readLooseStringsFile(File stringsFile) {
-        LInChannel looseStringsStream = new LInChannel(stringsFile);
-        final int looseStringsHeaderSize = looseStringsStream.extractInt(0, 4);
-        var looseStringsRecordsSize = looseStringsHeaderSize * 8 + 8;
-        return new LShrinkArray(looseStringsStream.extractByteBuffer(4, looseStringsRecordsSize));
+    private void warnMissingStringsFiles(Mod plugin) {
+        final String pluginName = plugin.toString();
+        final String message = pluginName + " did not have Strings files (loose or in BSA).";
+        this.warnings = setWarning(this.warnings, pluginName, message);
+        SPGlobal.logError(header, message);
     }
 
     private Map<String, ArrayList<String>> setWarning(Map<String, ArrayList<String>> allWarnings, final String pluginName, final String message) {
@@ -1310,10 +1279,6 @@ public class SPImporter {
             pluginWarnings.add(message);
         }
         return allWarnings;
-    }
-
-    static String getStringFilePath(Mod plugin, Language l, SubStringPointer.Files file) {
-        return "Strings\\" + plugin.getName().substring(0, plugin.getName().indexOf(".es")) + "_" + l + "." + file;
     }
 
     static String scanToGRUPStart(LInChannel in, ArrayList<String> target) throws java.io.IOException {

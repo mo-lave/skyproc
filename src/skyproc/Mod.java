@@ -3,10 +3,12 @@ package skyproc;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.util.*;
+import java.util.stream.Stream;
 import java.util.zip.DataFormatException;
 import lev.*;
 import skyproc.SPGlobal.Language;
 import static skyproc.SPImporter.extractHeaderInfo;
+import skyproc.assetsProcessing.StringAssetsReader;
 import skyproc.SubStringPointer.Files;
 import skyproc.exceptions.BadMod;
 import skyproc.exceptions.BadParameter;
@@ -1458,6 +1460,39 @@ public class Mod implements Comparable, Iterable<GRUP> {
     @Override
     public Iterator<GRUP> iterator() {
         return GRUPs.values().iterator();
+    }
+
+    public Map<SubStringPointer.Files, Map<Integer, Integer>> registerString(Files file, int keyLocation, int valueLocation) {
+        this.stringLocations.get(file).put(keyLocation, valueLocation);
+        return this.stringLocations;
+    }
+    
+    public StringAssetsReader getStringAssetsReaderFromBSA(SPImporter importer, String strings, Files file) throws DataFormatException, IOException {
+        var pluginArchives = BSA.getPluginBSAs(importer).stream();
+        var resourceArchives = BSA.getResourceBSAa(importer).stream();
+        var archives = Stream.concat(pluginArchives, resourceArchives);
+        for (BSA theBSA : archives.toList()) {
+            theBSA.loadFolders();
+            if (theBSA.hasFile(strings)) {
+                return new StringAssetsReader(theBSA.getFile(strings), strings);
+            }
+        }
+        return null;
+    }
+
+    public Mod importStringLocations(Files file, StringAssetsReader reader, Language l) {
+        return this
+            .setLanguage(l)
+            .setStringLocations(file, reader);
+    }
+
+    private Mod setLanguage(Language l) {
+        this.language = l;
+        return this;
+    }
+
+    private Mod setStringLocations(Files file, StringAssetsReader reader) {
+        return reader.registerPluginStringLocations(this, file);
     }
 
     // Internal Classes
