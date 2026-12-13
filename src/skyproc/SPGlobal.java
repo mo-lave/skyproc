@@ -8,6 +8,9 @@ import skyproc.gui.SUMGUI;
 import java.nio.file.Files;
 import java.nio.file.FileSystems;
 import java.nio.file.Path;
+import skyproc.directoryHelpers.AppDataLocationFinderFactory;
+import skyproc.directoryHelpers.IAppDataLocationFinder;
+import skyproc.directoryHelpers.PathHelper;
 
 /**
  * Global variables/settings of SkyProc.
@@ -64,11 +67,7 @@ public class SPGlobal {
     }
     
     static private Path getPathOf(String firstPathElement, String... otherPathElemetns) {
-        // Why: It is recommended to obtain a Path via the Path.of methods instead of via
-        // the get methods defined in this class as this class may be deprecated in a
-        // future release.
-        // Reference: http://web.archive.org/web/20261213180648/https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/nio/file/Paths.html
-        return Path.of(firstPathElement, otherPathElemetns);
+        return PathHelper.getPathOf(firstPathElement, otherPathElemetns);
     }
 
     private static String getMachineUserHomeLocation() {
@@ -87,10 +86,6 @@ public class SPGlobal {
      * give the users of your program ability to adjust this setting.
      */
     public static Language language = Language.English;
-
-    private static String tryGetSkyrimAppDataLinux() {
-        return getPathOf(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser", "Appdata", "Local").toString();
-    }
 
     /**
      *
@@ -381,36 +376,9 @@ public class SPGlobal {
      */
     static public String getSkyrimAppData() throws IOException {        
         if (appDataFolder == null) {
-            appDataFolder = System.getenv("LOCALAPPDATA");
-            
-            // If Linux
-            if (appDataFolder == null) {
-                appDataFolder = tryGetSkyrimAppDataLinux();
-            }
-
-            // If XP
-            if (appDataFolder == null) {
-                SPGlobal.logError(header, "Can't locate local app data folder directly, probably running XP.");
-                appDataFolder = System.getenv("APPDATA");
-
-                // If Messed Up
-                if (appDataFolder == null) {
-                    SPGlobal.logError(header, "Can't locate local app data folder.");
-                    appDataFolder = Ln.manualFindFile("your Plugins.txt file.\nThis is usually found in your Local Application Data folder.\n"
-                            + "You may need to turn on hidden folders to see it.", new File(SPGlobal.pathToInternalFiles + "PluginsListLocation.txt")).getPath();
-                    SPGlobal.logMain(header, "Plugin.txt returned: ", appDataFolder, "     Shaving off the \\Plugins.txt.");
-                    appDataFolder = appDataFolder.substring(0, appDataFolder.lastIndexOf("\\"));
-                    // remove \\Skyrim so it can be added again below. Yep
-                    appDataFolder = appDataFolder.substring(0, appDataFolder.lastIndexOf("\\"));
-                } else {
-                    SPGlobal.logMain(header, "APPDATA returned: ", appDataFolder, "     Shaving off the \\Application Data.");
-                    appDataFolder = appDataFolder.substring(0, appDataFolder.lastIndexOf("\\"));
-                    SPGlobal.logMain(header, "path now reads: ", appDataFolder, "     appending \\Local Settings\\Application Data");
-                    appDataFolder = appDataFolder + "\\Local Settings\\Application Data";
-                    SPGlobal.logMain(header, "path now reads: ", appDataFolder);
-                }
-            }
-            appDataFolder += "\\Skyrim Special Edition";
+            var logger = new Logger(header);
+            IAppDataLocationFinder finder = AppDataLocationFinderFactory.create();
+            appDataFolder = finder.Find(logger);
             SPGlobal.logMain(header, SPGlobal.gameName + " App data thought to be found at: ", appDataFolder);
         }
         return appDataFolder;
@@ -439,7 +407,7 @@ public class SPGlobal {
      */
     static public String getPluginsTxt(String skyrimProfileLocation) throws FileNotFoundException, IOException {
         String resolvedProfileLocation = getProfileLocation(skyrimProfileLocation);
-        String pluginsFile = Path.of(resolvedProfileLocation, "plugins.txt").toString();
+        String pluginsFile = getPathOf(resolvedProfileLocation, "plugins.txt").toString();
         File pluginListPath = new File(pluginsFile);
         if (!pluginListPath.exists()) {
             SPGlobal.logMain(header, SPGlobal.gameName + " Plugin file location wrong. Locating manually.");
