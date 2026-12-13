@@ -426,16 +426,40 @@ public class SPGlobal {
     static public String getPluginsTxt() throws FileNotFoundException, IOException {
         return getPluginsTxt(getSkyrimAppData());
     }
-    
+  
+    /**
+     * Returns the plugins.txt file that contains load order information, typically in %LOCALAPPDATA%.
+     * Mod manager profile locations that contain plugins.txt are also supported. If no location is
+     * specified, the method will use %LOCALAPPDATA%.
+     *
+     * @param skyrimProfileLocation Location of the plugins.txt file
+     * @return
+     * @throws FileNotFoundException
+     * @throws IOException
+     */
     static public String getPluginsTxt(String skyrimProfileLocation) throws FileNotFoundException, IOException {
-        String pluginsFile = Path.of(skyrimProfileLocation, "plugins.txt").toString();
+        String resolvedProfileLocation = getProfileLocation(skyrimProfileLocation);
+        String pluginsFile = Path.of(resolvedProfileLocation, "plugins.txt").toString();
         File pluginListPath = new File(pluginsFile);
         if (!pluginListPath.exists()) {
             SPGlobal.logMain(header, SPGlobal.gameName + " Plugin file location wrong. Locating manually.");
-            pluginsFile = Ln.manualFindFile("your Plugins.txt file.\nThis is usually found in your Local Application Data folder.\n"
-                    + "You may need to turn on hidden folders to see it.", new File(SPGlobal.pathToInternalFiles + "PluginsListLocation.txt")).getPath();
+            pluginsFile = Ln.manualFindFile(
+                    """
+                    your Plugins.txt file.
+                    This is usually found in your Local Application Data folder.
+                    You may need to turn on hidden folders to see it.""",
+                    new File(SPGlobal.pathToInternalFiles + "PluginsListLocation.txt")
+            ).getPath();
         }
         return pluginsFile;
+    }
+
+    private static String getProfileLocation(String skyrimProfileLocation) throws IOException {
+        var resolvedProfileLocation = skyrimProfileLocation;
+        if (skyrimProfileLocation == null) {
+            resolvedProfileLocation = getSkyrimAppData();
+        }
+        return resolvedProfileLocation;
     }
 
     /**
