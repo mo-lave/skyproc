@@ -43,6 +43,18 @@ public class SPImporter {
         return new SPImporter();
     }
     
+    
+    /**
+     * Creates a instance of SPImporter with awareness of a mod manager profile's location.
+     * This supports mod structures that are outside of the standard game installation.
+     * 
+     * @param gameInstallationPath Path to Skyrim installation, this should contain the Data folder and Skyrim.exe
+     * @param modManagerProfilePath Path to mod manager profile, this should contain plugins.txt
+     */
+    static public SPImporter createDefaultImporter(String gameInstallationPath, String modManagerProfilePath) {
+        return new SPImporter(gameInstallationPath, modManagerProfilePath);
+    }
+    
     /**
      * Creates a instance of SPImporter with awareness of a mod manager profile's location.
      * This supports mod structures that are outside of the standard game installation.
