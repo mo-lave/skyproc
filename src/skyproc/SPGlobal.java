@@ -7,7 +7,7 @@ import lev.debug.LDebug;
 import skyproc.gui.SUMGUI;
 import java.nio.file.Files;
 import java.nio.file.FileSystems;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 
 /**
  * Global variables/settings of SkyProc.
@@ -56,11 +56,19 @@ public class SPGlobal {
      */
     public static String getDataPath() {
         final var defaultPath = defaultDataPath;
-        var file = new File(Paths.get(defaultPath, "Skyrim.esm").toString());
+        var file = new File(getPathOf(defaultPath, "Skyrim.esm").toString());
         if (file.exists()) {
             return defaultPath;
         }
-        return Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "common", "Skyrim Special Edition", "Data").toString();
+        return getPathOf(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "common", "Skyrim Special Edition", "Data").toString();
+    }
+    
+    static private Path getPathOf(String firstPathElement, String... otherPathElemetns) {
+        // Why: It is recommended to obtain a Path via the Path.of methods instead of via
+        // the get methods defined in this class as this class may be deprecated in a
+        // future release.
+        // Reference: http://web.archive.org/web/20261213180648/https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/nio/file/Paths.html
+        return Path.of(firstPathElement, otherPathElemetns);
     }
 
     private static String getMachineUserHomeLocation() {
@@ -81,7 +89,7 @@ public class SPGlobal {
     public static Language language = Language.English;
 
     private static String tryGetSkyrimAppDataLinux() {
-        return Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser", "Appdata", "Local").toString();
+        return getPathOf(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser", "Appdata", "Local").toString();
     }
 
     /**
@@ -357,9 +365,9 @@ public class SPGlobal {
     }
 
     private static String getMyDocumentsPath() {
-        var gameCompatibilityUserPath = Paths.get(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser");
+        var gameCompatibilityUserPath = getPathOf(getMachineUserHomeLocation(), ".local", "share", "Steam", "steamapps", "compatdata", "489830", "pfx", "drive_c", "users", "steamuser");
         if (Files.exists(gameCompatibilityUserPath)) {
-            return Paths.get(gameCompatibilityUserPath.toString(), "My Documents").toString();
+            return getPathOf(gameCompatibilityUserPath.toString(), "My Documents").toString();
         }
         File myDocuments = Ln.getMyDocuments();
         return myDocuments.getPath();
@@ -420,7 +428,7 @@ public class SPGlobal {
     }
     
     static public String getPluginsTxt(String skyrimProfileLocation) throws FileNotFoundException, IOException {
-        String pluginsFile = Paths.get(skyrimProfileLocation, "plugins.txt").toString();
+        String pluginsFile = Path.of(skyrimProfileLocation, "plugins.txt").toString();
         File pluginListPath = new File(pluginsFile);
         if (!pluginListPath.exists()) {
             SPGlobal.logMain(header, SPGlobal.gameName + " Plugin file location wrong. Locating manually.");

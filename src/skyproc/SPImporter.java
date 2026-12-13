@@ -449,13 +449,20 @@ public class SPImporter {
         return null;
     }
 
-    private ArrayList<File> getPluginDirectories() {
-        final String parentDirectoryFilePathKeyword = "..";
+    private ArrayList<File> getPluginDirectories() { 
         var pluginDirectories = new ArrayList<File>();
         pluginDirectories.add(getDataPath().toFile());
-        var modManagerModsDirectory = Paths.get(this.modManagerProfilePath, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
-        pluginDirectories.addAll(Arrays.asList(modManagerModsDirectory.listFiles()));
+        pluginDirectories.addAll(includeModManagerDirectoriesIfSpecified(pluginDirectories));
         return pluginDirectories;
+    }
+
+    private List<File> includeModManagerDirectoriesIfSpecified(ArrayList<File> pluginDirectories) {
+        final String parentDirectoryFilePathKeyword = "..";
+        if (this.modManagerProfilePath != null) {
+            var modManagerModsDirectory = Paths.get(this.modManagerProfilePath, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
+            return Arrays.asList(modManagerModsDirectory.listFiles());
+        }
+        return Arrays.asList();
     }
 
     private File findFirstMatchingFile(File directory, String pluginName) {

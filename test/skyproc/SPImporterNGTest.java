@@ -159,4 +159,14 @@ public class SPImporterNGTest {
         var importer = importMasterAndPluginUnderTest(pluginName, !isPluginMaster, "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm");
         Assert.assertEquals(importer.containsWarning(pluginName, "did not have Strings files"), !isStringsFileExpectedPresent);
     }
+
+    @Test
+    public void testImportMod_ImportsGamePlugin_NoModManagerProfileSpecified() throws Exception {
+        final String gameInstallationPath = Paths.get("Validation Files", "TestGameInstallation").toString();
+        final String modOrganizerProfilePath = null;
+        
+        var importer = FakeSPImporter.createDefaultImporter(gameInstallationPath, modOrganizerProfilePath);
+        
+        importer.importMod(new ModListing("Skyrim.esm", isPluginMaster), 0, importer.getModManagerProfilePath(), true, testGroupType);
+    }
 }
