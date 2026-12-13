@@ -8,7 +8,7 @@ import java.util.zip.DataFormatException;
 import lev.*;
 import skyproc.SPGlobal.Language;
 import static skyproc.SPImporter.extractHeaderInfo;
-import skyproc.assetsProcessing.StringAssetsReader;
+import skyproc.assetsHelpers.StringAssetsReader;
 import skyproc.SubStringPointer.Files;
 import skyproc.exceptions.BadMod;
 import skyproc.exceptions.BadParameter;

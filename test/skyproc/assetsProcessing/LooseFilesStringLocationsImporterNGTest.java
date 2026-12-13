@@ -26,7 +26,7 @@ public class LooseFilesStringLocationsImporterNGTest {
     @Test
     public void testCreateAssetsReader_ReadFromCustomDataath() throws Exception {
         final String mod = "ModWithLooseAssets";
-        var stringLocationsImporter = new LooseFilesStringLocationsImporter(SubStringPointer.Files.STRINGS, String.format("\\Strings\\%s_ENGLISH.strings", mod));
+        var stringLocationsImporter = new skyproc.assetsHelpers.LooseFilesStringLocationsImporter(SubStringPointer.Files.STRINGS, String.format("\\Strings\\%s_ENGLISH.strings", mod));
         Assert.assertNotNull(stringLocationsImporter.createAssetsReader(new Mod(String.format("%s.esp", mod), isPluginMaster), FakeSPImporter.create()));
     }
 }

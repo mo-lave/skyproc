@@ -2,7 +2,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
-package skyproc.assetsProcessing;
+package skyproc.assetsHelpers;
 
 import java.io.File;
 import java.io.IOException;
@@ -10,7 +10,6 @@ import java.util.zip.DataFormatException;
 import lev.LInChannel;
 import lev.LShrinkArray;
 import skyproc.Mod;
-import skyproc.SPGlobal;
 import skyproc.SPImporter;
 import skyproc.SubStringPointer;
 
@@ -23,7 +22,7 @@ public class LooseFilesStringLocationsImporter implements IStringLocationsImport
     private final SubStringPointer.Files file;
     private final String stringsFilePath;
 
-    LooseFilesStringLocationsImporter(SubStringPointer.Files file, String stringsFilePath) {
+    public LooseFilesStringLocationsImporter(SubStringPointer.Files file, String stringsFilePath) {
         this.file = file;
         this.stringsFilePath = stringsFilePath;
         
