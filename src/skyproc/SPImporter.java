@@ -428,13 +428,10 @@ public class SPImporter {
     }
 
     private Path getPluginFilePaths(String pluginName) {        
-        
-        ArrayList<File> pluginDirectories = getPluginDirectories();
-        
-        for (var directory : pluginDirectories) {
-            var matchingPlugins = directory.listFiles((d, n) -> n.equalsIgnoreCase(pluginName));
-            if (matchingPlugins.length > 0) {
-                return matchingPlugins[0].toPath();
+        for (var directory : getPluginDirectories()) {
+            var matchingFile = findFirstMatchingFile(directory, pluginName);
+            if (matchingFile != null) {
+                return matchingFile.toPath();
             }
         }
         return null;
@@ -447,6 +444,14 @@ public class SPImporter {
         var modManagerModsDirectory = Paths.get(this.modManagerProfilePath, parentDirectoryFilePathKeyword, parentDirectoryFilePathKeyword, "mods").toFile();
         pluginDirectories.addAll(Arrays.asList(modManagerModsDirectory.listFiles()));
         return pluginDirectories;
+    }
+
+    private File findFirstMatchingFile(File directory, String pluginName) {
+        var matchingPlugins = directory.listFiles((d, n) -> n.equalsIgnoreCase(pluginName));
+        if ((matchingPlugins != null) && (matchingPlugins.length > 0)) {
+            return matchingPlugins[0];
+        }
+        return null;
     }
     
     /**
@@ -1318,5 +1323,21 @@ public class SPImporter {
 
     static private String genStatus(ModListing mod) {
         return "Importing " + mod.print();
+    }
+    
+    public File getStringsFile(String stringsFilePath) {
+        ArrayList<File> pluginDirectories = getPluginDirectories();
+        
+        for (var pluginDirectory : pluginDirectories) {
+            var stringsFilePathParts = stringsFilePath.split("\\\\");
+            final String folderName = stringsFilePathParts[1];
+            final String stringsFileName = stringsFilePathParts[2];
+            var stringsFileDirectory = pluginDirectory.toPath().resolve(folderName).toFile();
+            var matchingFiles = findFirstMatchingFile(stringsFileDirectory, stringsFileName);
+            if (matchingFiles != null) {
+                return matchingFiles;
+            }
+        }
+        return null;
     }
 }

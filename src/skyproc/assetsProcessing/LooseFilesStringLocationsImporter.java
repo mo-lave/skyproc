@@ -31,7 +31,7 @@ public class LooseFilesStringLocationsImporter implements IStringLocationsImport
 
     @Override
     public StringAssetsReader createAssetsReader(Mod plugin, SPImporter spImporter) throws IOException, DataFormatException {
-        var stringsFile = new File(SPGlobal.pathToDataFixed + stringsFilePath);
+        var stringsFile = spImporter.getStringsFile(stringsFilePath);
         if (!stringsFile.isFile()) {
             return null;
         }

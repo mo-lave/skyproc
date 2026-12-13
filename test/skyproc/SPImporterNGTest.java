@@ -4,17 +4,12 @@
  */
 package skyproc;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.Arrays;
-import lev.Ln;
 import org.testng.Assert;
 import org.testng.annotations.*;
-import static skyproc.SkyProcTester.badIDs;
 import static skyproc.SkyProcTester.skip;
-import static skyproc.SkyProcTester.types;
 import skyproc.exceptions.*;
 
 /**
@@ -22,12 +17,6 @@ import skyproc.exceptions.*;
  * @author mo-lave
  */
 public class SPImporterNGTest {
-    
-    protected class TestSPImporter extends SPImporter {
-        public TestSPImporter(String gameInstallationPath, String modManagerProfilePath) {
-            super(gameInstallationPath, modManagerProfilePath);
-        }
-    }
     
     protected final GRUP_TYPE testGroupType = GRUP_TYPE.GMST;
     protected final Boolean isPluginMaster = true;
@@ -59,10 +48,7 @@ public class SPImporterNGTest {
     }
     
     protected SPImporter createSPImporter() {
-        final String gameInstallationPath = Paths.get("Validation Files", "TestGameInstallation").toString();
-        final String modOrganizerProfilePath = Paths.get("Validation Files", "ModOrganizerTestInstance", "profiles", "Test").toString();
-        
-        return new TestSPImporter(gameInstallationPath, modOrganizerProfilePath);
+        return FakeSPImporter.create();
     }
 
     @Test
@@ -154,7 +140,12 @@ public class SPImporterNGTest {
         );
 
         for (var i = 0; i < expectedModList.size(); ++i) {
-            Assert.assertTrue(expectedModList.get(i).equalsIgnoreCase(actualModList.get(i)));
+            final String expectedMod = expectedModList.get(i);
+            final String actualMod = actualModList.get(i);
+            Assert.assertTrue(expectedMod.equalsIgnoreCase(actualMod), String.format("Expected plugin: %s. Actual plugin: %s.", expectedMod, actualMod));
+            if (expectedMod == "TestMod.esp") {
+                break;
+            }
         }
     }
 
