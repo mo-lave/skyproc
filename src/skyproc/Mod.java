@@ -733,28 +733,56 @@ public class Mod implements Comparable, Iterable<GRUP> {
             SPGlobal.sync(true);
         }
 
+        normalizeLeveledLists();
+
+        SPProgressBarPlug.reset();
+        ArrayList<GRUP> grupsToExport = getGrupsToExport();
+        final int majorExportSteps = 6;
+        SPProgressBarPlug.setMax(grupsToExport.size() + majorExportSteps, "Exporting " + this);
+        addAllModsThatContainedAnyFormIDsUsed();
+        SPProgressBarPlug.incrementBar();
+
+        sortMastersToMatchLoadOrder(outPath.toPath());
+        SPProgressBarPlug.incrementBar();
+
         ModExporter out = new ModExporter(outPath, this);
+        exportHeader(out)
+                .exportGRUPs(grupsToExport, out)
+                .exportOrCleanUpStringsFiles(out)
+                .throwIfDuplicateEDIDsOrFormIDsFound()
+                .validateAllRecordLengthsAreCorrect(outPath);
+        SPProgressBarPlug.incrementBar();
 
-        // check leveled lists don't have more than 255 entries
-        // and reduces and split as needed
-        GRUP<LVLI> lvli = GRUPs.get(GRUP_TYPE.LVLI);
-        validateListEntries(lvli);
-        GRUP<LVLN> lvln = GRUPs.get(GRUP_TYPE.LVLN);
-        validateListEntries(lvln);
+        SPProgressBarPlug.setStatusNumbered("Exporting Consistency File");
+        if (Consistency.automaticExport) {
+            Consistency.export();
+        }
+        SPProgressBarPlug.incrementBar();
+    }
 
+    private ArrayList<GRUP> getGrupsToExport() {
         ArrayList<GRUP> grupsToExport = new ArrayList<>();
-
         // Progress Bar Setup
         for (GRUP g : GRUPs.values()) {
             if (!g.isEmpty()) {
                 grupsToExport.add(g);
             }
         }
-        SPProgressBarPlug.reset();
-        SPProgressBarPlug.setMax(grupsToExport.size() + 6, "Exporting " + this);
-        ArrayList<FormID> allForms = allFormIDs();
+        return grupsToExport;
+    }
 
-        // Add all mods that contained any of the FormIDs used.
+    private void normalizeLeveledLists() {
+        // Why: check leveled lists don't have more than 255 entries
+        // and reduces and split as needed
+        GRUP<LVLI> lvli = GRUPs.get(GRUP_TYPE.LVLI);
+        validateListEntries(lvli);
+        GRUP<LVLN> lvln = GRUPs.get(GRUP_TYPE.LVLN);
+        validateListEntries(lvln);
+    }
+
+    private void addAllModsThatContainedAnyFormIDsUsed() throws IOException {
+        ArrayList<FormID> allForms = allFormIDs();
+        
         SPProgressBarPlug.setStatusNumbered("Adding Masters From Records");
         if (SPGlobal.getAllModsAsMasters()) {
             ArrayList<ModListing> addedMods = SPImporter.getActiveModList();
@@ -774,41 +802,28 @@ public class Mod implements Comparable, Iterable<GRUP> {
             }
             SPProgressBarPlug.incrementBar();
 
-            // Go through each record, and add all mods that reference that record
-            // Just to symbolize that they "had part" in the patch
-            // And help encourage repatching when mods are removed.
-            SPProgressBarPlug.setStatusNumbered("Adding Masters From Contributors");
-            if (!SPGlobal.mergeMode) {
-                for (GRUP<MajorRecord> g : this) {
-                    for (MajorRecord major : g) {
-                        FormID id = major.getForm();
-                        for (Mod mod : SPDatabase.getImportedMods()) {
-                            if (mod.contains(id) && !addedMods.contains(mod.getInfo())
-                                    && !mod.equals(SPGlobal.getGlobalPatch())) {
-                                addMaster(mod.getInfo());
-                                addedMods.add(mod.getInfo());
-                            }
+            addAllModsThatReferenceRecord(addedMods);
+        }
+    }
+
+    private void addAllModsThatReferenceRecord(Set<ModListing> addedMods) {
+        // Why: Just to symbolize that they "had part" in the patch
+        // And help encourage repatching when mods are removed.
+        SPProgressBarPlug.setStatusNumbered("Adding Masters From Contributors");
+        if (!SPGlobal.mergeMode) {
+            for (GRUP<MajorRecord> g : this) {
+                for (MajorRecord major : g) {
+                    FormID id = major.getForm();
+                    for (Mod mod : SPDatabase.getImportedMods()) {
+                        if (mod.contains(id) && !addedMods.contains(mod.getInfo())
+                                && !mod.equals(SPGlobal.getGlobalPatch())) {
+                            addMaster(mod.getInfo());
+                            addedMods.add(mod.getInfo());
                         }
                     }
                 }
             }
         }
-        SPProgressBarPlug.incrementBar();
-
-        sortMastersToMatchLoadOrder(outPath.toPath());
-        SPProgressBarPlug.incrementBar();
-
-        exportHeader(out)
-                .exportGRUPs(grupsToExport, out)
-                .exportOrCleanUpStringsFiles(out)
-                .throwIfDuplicateEDIDsOrFormIDsFound()
-                .validateAllRecordLengthsAreCorrect(outPath);
-
-        SPProgressBarPlug.setStatusNumbered("Exporting Consistency File");
-        if (Consistency.automaticExport) {
-            Consistency.export();
-        }
-        SPProgressBarPlug.incrementBar();
     }
 
     private Mod validateAllRecordLengthsAreCorrect(File outPath) throws BadRecord {
@@ -818,7 +833,6 @@ public class Mod implements Comparable, Iterable<GRUP> {
             SPGlobal.logError("Record Length Check", "Record lengths were off.");
             throw new BadRecord("Record lengths are off.");
         }
-        SPProgressBarPlug.incrementBar();
         return this;
     }
 
@@ -883,7 +897,6 @@ public class Mod implements Comparable, Iterable<GRUP> {
     }
 
     private Mod exportHeader(ModExporter out) throws IOException {
-        // Export Header
         tes.setNumRecords(numRecords());
         if (SPGlobal.logging()) {
             SPGlobal.logSync(this.getName(), "Exporting " + tes.getHEDR().numRecords + " records.");
