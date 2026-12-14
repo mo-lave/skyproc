@@ -2,6 +2,7 @@ package skyproc;
 
 import java.io.*;
 import java.nio.ByteBuffer;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Stream;
 import java.util.zip.DataFormatException;
@@ -10,6 +11,7 @@ import skyproc.SPGlobal.Language;
 import static skyproc.SPImporter.extractHeaderInfo;
 import skyproc.assetsHelpers.StringAssetsReader;
 import skyproc.SubStringPointer.Files;
+import skyproc.directoryHelpers.PathHelper;
 import skyproc.exceptions.BadMod;
 import skyproc.exceptions.BadParameter;
 import skyproc.exceptions.BadRecord;
@@ -50,13 +52,29 @@ public class Mod implements Comparable, Iterable<GRUP> {
 
     /**
      * Creates an empty Mod with the name and master flag set to parameters.
-     *
+     * 
      * @param name String to set the Mod name to.
      * @param master Sets the Mod's master flag (which appends ".esp" and ".esm"
      * to the modname as appropriate)
      */
     public Mod(String name, Boolean master) {
         this(new ModListing(name, master));
+    }
+
+    /**
+     * Creates an empty Mod with the name and master flag set to parameters.
+     * Immediately sets prerequisite master plugins
+     *
+     * @param name String to set the Mod name to.
+     * @param master Sets the Mod's master flag (which appends ".esp" and ".esm"
+     * to the modname as appropriate)
+     * @param prerequisiteMasters Sets the master plugins of this Mod
+     */
+    public Mod(String name, Boolean master, ModListing... prerequisiteMasters) {
+        this(new ModListing(name, master));
+        for (var prerequisiteMaster : prerequisiteMasters) {
+            this.addMaster(prerequisiteMaster);
+        }
     }
 
     @SuppressWarnings("LeakingThisInConstructor")
@@ -203,7 +221,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
         tes.getHEDR().nextID = Mod.HEDR.firstAvailableID;
     }
 
-    void addMaster(ModListing input) {
+    private void addMaster(ModListing input) {
         if (!getInfo().equals(input)) {
             masterMap.clear();
             tes.addMaster(input);
@@ -665,6 +683,21 @@ public class Mod implements Comparable, Iterable<GRUP> {
     public void export() throws IOException, BadRecord {
         export(SPGlobal.pathToDataFixed);
     }
+    
+    /**
+     * Exports the mod to the data path assigned to the SkyProc instance
+     *
+     * @param importer SkyProc instance with customized configuration
+     * @return This mod
+     * @throws IOException
+     * @throws BadRecord If duplicate EDIDs are found in the mod. This has been
+     * deemed an unacceptable mod format, and is thrown to promote the
+     * investigation and elimination of duplicate EDIDs.
+     */
+    public Mod export(SPImporter importer) throws IOException, BadRecord {
+        export(importer.getDataPath().toString());
+        return this;
+    }
 
     /**
      * Exports the mod to the path given by the parameter. (You shouldn't
@@ -677,12 +710,13 @@ public class Mod implements Comparable, Iterable<GRUP> {
      * investigation and elimination of duplicate EDIDs.
      */
     public void export(String path) throws IOException, BadRecord {
-        File tmp = new File(SPGlobal.pathToInternalFiles + "tmp.esp");
+        final String pathToInternalFiles = SPGlobal.pathToInternalFiles;
+        File tmp = PathHelper.getPathOf(pathToInternalFiles, "tmp.esp").toFile();
         if (tmp.isFile()) {
             tmp.delete();
         }
-        File dest = new File(path + getName());
-        File backup = new File(SPGlobal.pathToInternalFiles + getName() + ".bak");
+        File dest = PathHelper.getPathOf(path, getName()).toFile();
+        File backup = PathHelper.getPathOf(pathToInternalFiles, getName() + ".bak").toFile();
         if (backup.isFile()) {
             backup.delete();
         }
@@ -691,7 +725,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
         Ln.moveFile(dest, backup, false);
         Ln.moveFile(tmp, dest, false);
     }
-
+    
     void export(File outPath) throws IOException, BadRecord {
         SPGlobal.logMain("Mod Export", "Exporting " + this);
         if (SPGlobal.logging()) {
@@ -708,16 +742,16 @@ public class Mod implements Comparable, Iterable<GRUP> {
         GRUP<LVLN> lvln = GRUPs.get(GRUP_TYPE.LVLN);
         validateListEntries(lvln);
 
-        ArrayList<GRUP> exportGRUPs = new ArrayList<>();
+        ArrayList<GRUP> grupsToExport = new ArrayList<>();
 
         // Progress Bar Setup
         for (GRUP g : GRUPs.values()) {
             if (!g.isEmpty()) {
-                exportGRUPs.add(g);
+                grupsToExport.add(g);
             }
         }
         SPProgressBarPlug.reset();
-        SPProgressBarPlug.setMax(exportGRUPs.size() + 6, "Exporting " + this);
+        SPProgressBarPlug.setMax(grupsToExport.size() + 6, "Exporting " + this);
         ArrayList<FormID> allForms = allFormIDs();
 
         // Add all mods that contained any of the FormIDs used.
@@ -761,10 +795,94 @@ public class Mod implements Comparable, Iterable<GRUP> {
         }
         SPProgressBarPlug.incrementBar();
 
-        // Sort masters to match load order
-        sortMasters();
+        sortMastersToMatchLoadOrder(outPath.toPath());
         SPProgressBarPlug.incrementBar();
 
+        exportHeader(out)
+                .exportGRUPs(grupsToExport, out)
+                .exportOrCleanUpStringsFiles(out)
+                .throwIfDuplicateEDIDsOrFormIDsFound()
+                .validateAllRecordLengthsAreCorrect(outPath);
+
+        SPProgressBarPlug.setStatusNumbered("Exporting Consistency File");
+        if (Consistency.automaticExport) {
+            Consistency.export();
+        }
+        SPProgressBarPlug.incrementBar();
+    }
+
+    private Mod validateAllRecordLengthsAreCorrect(File outPath) throws BadRecord {
+        SPProgressBarPlug.setStatusNumbered("Validating Record Lengths");
+        // Validate all record lengths are correct
+        if (!NiftyFunc.validateRecordLengths(outPath, 1)) {
+            SPGlobal.logError("Record Length Check", "Record lengths were off.");
+            throw new BadRecord("Record lengths are off.");
+        }
+        SPProgressBarPlug.incrementBar();
+        return this;
+    }
+
+    private Mod throwIfDuplicateEDIDsOrFormIDsFound() throws BadRecord {
+        SPProgressBarPlug.setStatusNumbered("Checking for Duplicates");
+        Map<String, MajorRecord> edids = new HashMap<>();
+        Set<FormID> IDs = new HashSet<>();
+        boolean areDuplicateEDIDsOrFormIDs = false;
+        for (GRUP g : GRUPs.values()) {
+            for (Object o : g.listRecords) {
+                MajorRecord m = (MajorRecord) o;
+                if (edids.keySet().contains(m.getEDID())
+                        && (m.getFormMaster().equals(SPGlobal.getGlobalPatch().modInfo)
+                        || edids.get(m.getEDID()).getFormMaster().equals(SPGlobal.getGlobalPatch().modInfo))) {
+                    SPGlobal.logError("EDID Check", "Error! Duplicate EDID " + m);
+                    SPGlobal.logError("EDID Check", "    With: " + edids.get(m.getEDID()));
+                    areDuplicateEDIDsOrFormIDs = true;
+                } else {
+                    edids.put(m.getEDID(), m);
+                }
+                if (IDs.contains(m.getForm())) {
+                    SPGlobal.logError("FormID Check", "Error! Duplicate FormID " + m);
+                    areDuplicateEDIDsOrFormIDs = true;
+                } else {
+                    IDs.add(m.getForm());
+                }
+            }
+        }
+        SPProgressBarPlug.incrementBar();
+        if (areDuplicateEDIDsOrFormIDs) {
+            throw new BadRecord("Duplicate EDIDs or FormIDs.  Check logs for a listing.");
+        }
+        return this;
+    }
+
+    private Mod exportOrCleanUpStringsFiles(ModExporter out) throws IOException {
+        if (this.isFlag(Mod_Flags.STRING_TABLED)) {
+            exportStringsFiles();
+            SPProgressBarPlug.incrementBar();
+        } else {
+            deleteStringsFiles();
+        }
+        out.close();
+        return this;
+    }
+
+    private void exportStringsFiles() throws IOException {
+        SPProgressBarPlug.setStatusNumbered("Exporting " + this + ": STRINGS files");
+        exportStringsFile(outStrings, SubStringPointer.Files.STRINGS);
+        exportStringsFile(outDLStrings, SubStringPointer.Files.DLSTRINGS);
+        exportStringsFile(outILStrings, SubStringPointer.Files.ILSTRINGS);
+    }
+
+    private Mod exportGRUPs(ArrayList<GRUP> exportGRUPs, ModExporter out) throws IOException {
+        for (GRUP g : exportGRUPs) {
+            SPProgressBarPlug.setStatusNumbered("Exporting " + this + ": " + g.getContainedType());
+            g.export(out);
+            SPProgressBarPlug.incrementBar();
+        }
+        
+        return this;
+    }
+
+    private Mod exportHeader(ModExporter out) throws IOException {
         // Export Header
         tes.setNumRecords(numRecords());
         if (SPGlobal.logging()) {
@@ -775,71 +893,10 @@ public class Mod implements Comparable, Iterable<GRUP> {
                 SPGlobal.logSync(this.getName(), "   " + Ln.printHex(i++) + "  " + s);
             }
         }
-
+        
         tes.export(out);
-
-        // Export GRUPs
-        for (GRUP g : exportGRUPs) {
-            SPProgressBarPlug.setStatusNumbered("Exporting " + this + ": " + g.getContainedType());
-            g.export(out);
-            SPProgressBarPlug.incrementBar();
-        }
-
-        // Export or clean up STRINGS files
-        if (this.isFlag(Mod_Flags.STRING_TABLED)) {
-            SPProgressBarPlug.setStatusNumbered("Exporting " + this + ": STRINGS files");
-            exportStringsFile(outStrings, SubStringPointer.Files.STRINGS);
-            exportStringsFile(outDLStrings, SubStringPointer.Files.DLSTRINGS);
-            exportStringsFile(outILStrings, SubStringPointer.Files.ILSTRINGS);
-            SPProgressBarPlug.incrementBar();
-        } else {
-            deleteStringsFiles();
-        }
-        out.close();
-
-        // Check if any duplicate EDIDS or FormIDS
-        SPProgressBarPlug.setStatusNumbered("Checking for Duplicates");
-        Map<String, MajorRecord> edids = new HashMap<>();
-        Set<FormID> IDs = new HashSet<>();
-        boolean bad = false;
-        for (GRUP g : GRUPs.values()) {
-            for (Object o : g.listRecords) {
-                MajorRecord m = (MajorRecord) o;
-                if (edids.keySet().contains(m.getEDID())
-                        && (m.getFormMaster().equals(SPGlobal.getGlobalPatch().modInfo)
-                        || edids.get(m.getEDID()).getFormMaster().equals(SPGlobal.getGlobalPatch().modInfo))) {
-                    SPGlobal.logError("EDID Check", "Error! Duplicate EDID " + m);
-                    SPGlobal.logError("EDID Check", "    With: " + edids.get(m.getEDID()));
-                    bad = true;
-                } else {
-                    edids.put(m.getEDID(), m);
-                }
-                if (IDs.contains(m.getForm())) {
-                    SPGlobal.logError("FormID Check", "Error! Duplicate FormID " + m);
-                    bad = true;
-                } else {
-                    IDs.add(m.getForm());
-                }
-            }
-        }
-        SPProgressBarPlug.incrementBar();
-        if (bad) {
-            throw new BadRecord("Duplicate EDIDs or FormIDs.  Check logs for a listing.");
-        }
-
-        SPProgressBarPlug.setStatusNumbered("Validating Record Lengths");
-        // Validate all record lengths are correct
-        if (!NiftyFunc.validateRecordLengths(outPath, 1)) {
-            SPGlobal.logError("Record Length Check", "Record lengths were off.");
-            throw new BadRecord("Record lengths are off.");
-        }
-        SPProgressBarPlug.incrementBar();
-
-        SPProgressBarPlug.setStatusNumbered("Exporting Consistency File");
-        if (Consistency.automaticExport) {
-            Consistency.export();
-        }
-        SPProgressBarPlug.incrementBar();
+        
+        return this;
     }
 
     /**
@@ -887,12 +944,12 @@ public class Mod implements Comparable, Iterable<GRUP> {
         return SPGlobal.pathToDataFixed + "Strings/" + getNameNoSuffix() + "_" + SPGlobal.language + "." + file;
     }
 
-    void sortMasters() {
+    void sortMastersToMatchLoadOrder(Path destinationLocation) {
         SubList<ModListing, ModListing> sublist = tes.getMasters();
         for (ModListing m : sublist.collection) {
             if (!(m.master || m.falseMaster)) {
                 try {
-                    RecordFileChannel inputChannel = new RecordFileChannel(SPGlobal.pathToDataFixed + m.print());
+                    RecordFileChannel inputChannel = new RecordFileChannel(destinationLocation.resolve(m.print()).toString());
                     Mod plugin = new Mod(m, extractHeaderInfo(inputChannel)); // sets false master flag for the ModListing
                 } catch (Exception e) {
                     if (SPGlobal.logging()) {
