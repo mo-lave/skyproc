@@ -169,4 +169,13 @@ public class SPImporterNGTest {
         
         importer.importMod(new ModListing("Skyrim.esm", isPluginMaster), 0, importer.getModManagerProfilePath(), true, testGroupType);
     }
+
+    @Test
+    public void testImportStringLocations_LooseStringLocationsFound() throws Exception {
+        var importer = createSPImporter();
+        var modListing = new ModListing("ModWithLooseAssets.esp", !isPluginMaster);
+        var mod = new Mod(modListing, !isPluginMaster);
+        importer.importStringLocations(mod);
+        Assert.assertTrue(importer.hasWarnings());
+    }
 }

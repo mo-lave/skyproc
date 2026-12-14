@@ -6,6 +6,7 @@ package skyproc.assetsHelpers;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.zip.DataFormatException;
 import lev.LInChannel;
 import lev.LShrinkArray;
@@ -19,23 +20,21 @@ import skyproc.SubStringPointer;
  */
 public class LooseFilesStringLocationsImporter implements IStringLocationsImporter {
 
-    private final SubStringPointer.Files file;
-    private final String stringsFilePath;
+    private final Path stringsFilePath;
 
-    public LooseFilesStringLocationsImporter(SubStringPointer.Files file, String stringsFilePath) {
-        this.file = file;
+    public LooseFilesStringLocationsImporter(SubStringPointer.Files files, Path stringsFilePath) {
         this.stringsFilePath = stringsFilePath;
         
     }
 
     @Override
     public StringAssetsReader createAssetsReader(Mod plugin, SPImporter spImporter) throws IOException, DataFormatException {
-        var stringsFile = spImporter.getStringsFile(stringsFilePath);
+        var stringsFile = stringsFilePath.toFile();
         if (!stringsFile.isFile()) {
             return null;
         }
         var in = getLooseStringsFile(stringsFile);
-        return new StringAssetsReader(in, stringsFilePath);
+        return new StringAssetsReader(in, stringsFilePath.toString());
     }
 
     private LShrinkArray getLooseStringsFile(File stringsFile) {

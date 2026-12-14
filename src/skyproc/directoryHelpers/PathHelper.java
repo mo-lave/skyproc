@@ -4,6 +4,7 @@
  */
 package skyproc.directoryHelpers;
 
+import java.io.File;
 import java.nio.file.Path;
 
 /**
@@ -17,5 +18,13 @@ public class PathHelper {
         // future release.
         // Reference: http://web.archive.org/web/20261213180648/https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/nio/file/Paths.html
         return Path.of(firstPathElement, otherPathElemetns);
+    }
+    
+    static public File findFirstMatchingFile(File directory, String fileName) {
+        var matchingPlugins = directory.listFiles((d, n) -> n.equalsIgnoreCase(fileName));
+        if ((matchingPlugins != null) && (matchingPlugins.length > 0)) {
+            return matchingPlugins[0];
+        }
+        return null;
     }
 }

@@ -12,6 +12,7 @@ import skyproc.SPGlobal.Language;
 import skyproc.SubStringPointer.Files;
 import skyproc.assetsHelpers.StringAssetsReader;
 import skyproc.assetsHelpers.StringLocationsImporterFactory;
+import skyproc.directoryHelpers.PathHelper;
 import skyproc.exceptions.BadMod;
 import skyproc.exceptions.MissingMaster;
 import skyproc.gui.SPProgressBarPlug;
@@ -66,6 +67,10 @@ public class SPImporter {
         this.gameInstallationPath = gameInstallationPath;
         this.modManagerProfilePath = modManagerProfilePath;
         this.warnings = new HashMap<>();
+    }
+    
+    public Boolean hasWarnings() {
+        return this.warnings.isEmpty();
     }
 
     /**
@@ -439,7 +444,7 @@ public class SPImporter {
         return listing;
     }
 
-    private Path getPluginFilePaths(String pluginName) {        
+    public Path getPluginFilePaths(String pluginName) {        
         for (var directory : getPluginDirectories()) {
             var matchingFile = findFirstMatchingFile(directory, pluginName);
             if (matchingFile != null) {
@@ -466,11 +471,7 @@ public class SPImporter {
     }
 
     private File findFirstMatchingFile(File directory, String pluginName) {
-        var matchingPlugins = directory.listFiles((d, n) -> n.equalsIgnoreCase(pluginName));
-        if ((matchingPlugins != null) && (matchingPlugins.length > 0)) {
-            return matchingPlugins[0];
-        }
-        return null;
+        return PathHelper.findFirstMatchingFile(directory, pluginName);
     }
     
     /**
@@ -1266,7 +1267,8 @@ public class SPImporter {
     }
     private StringAssetsReader getStringLocationsImporter(Mod plugin, Language l, Files file) throws DataFormatException, IOException {
         String strings = getStringFilePath(plugin, l, file);
-        var stringLocationsImporter = StringLocationsImporterFactory.createImporter(file, strings);
+        var pluginPath = this.getPluginFilePaths(plugin.getName()).getParent();
+        var stringLocationsImporter = StringLocationsImporterFactory.createImporter(pluginPath, file, strings);
         return stringLocationsImporter.createAssetsReader(plugin, this);
     }
 
@@ -1342,21 +1344,5 @@ public class SPImporter {
 
     static private String genStatus(ModListing mod) {
         return "Importing " + mod.print();
-    }
-    
-    public File getStringsFile(String stringsFilePath) {
-        ArrayList<File> pluginDirectories = getPluginDirectories();
-        
-        for (var pluginDirectory : pluginDirectories) {
-            var stringsFilePathParts = stringsFilePath.split("\\\\");
-            final String folderName = stringsFilePathParts[1];
-            final String stringsFileName = stringsFilePathParts[2];
-            var stringsFileDirectory = pluginDirectory.toPath().resolve(folderName).toFile();
-            var matchingFiles = findFirstMatchingFile(stringsFileDirectory, stringsFileName);
-            if (matchingFiles != null) {
-                return matchingFiles;
-            }
-        }
-        return null;
     }
 }
