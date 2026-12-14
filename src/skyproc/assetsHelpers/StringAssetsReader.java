@@ -18,13 +18,33 @@ public class StringAssetsReader {
 
     private static final int CHUNK_SIZE = 4;
     private final LShrinkArray in;
-    private final int numRecords;
+    private int numRecords;
 
     public StringAssetsReader(LShrinkArray rawContent, String strings) throws IOException, DataFormatException {
         in = rawContent;
-        numRecords = in.extractInt(CHUNK_SIZE);
-        final int bytes4To8 = CHUNK_SIZE;
-        in.skip(bytes4To8);
+        setNumRecords()
+                .skipFluffChhunkIfNecessary();
+    }
+
+    private StringAssetsReader setNumRecords() {
+        numRecords = parseNumRecords(in);
+        return this;
+    }
+
+    private int parseNumRecords(LShrinkArray stream) {
+        return hasChunksToParse(stream) ? stream.extractInt(CHUNK_SIZE) : 0;
+    }
+
+    private boolean hasChunksToParse(LShrinkArray stream) {
+        return stream.available() >= CHUNK_SIZE;
+    }
+
+    private StringAssetsReader skipFluffChhunkIfNecessary() {
+        if (!hasChunksToParse(in)) {
+            return this;
+        }
+        in.skip(CHUNK_SIZE);
+        return this;
     }
 
     private int getRecordsSize() {
