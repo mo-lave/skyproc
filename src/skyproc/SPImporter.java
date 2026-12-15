@@ -30,6 +30,8 @@ public class SPImporter {
     private String gameInstallationPath;
     private String modManagerProfilePath;
     private Map<String, ArrayList<String>> warnings;
+    private ArrayList<File> pluginDirectories = new ArrayList<>();
+    private HashMap<String, File> pluginFiles = new HashMap<>();
 
     /**
      * @deprecated A placeholder constructor not meant to be called.<br> An SPImporter
@@ -455,7 +457,15 @@ public class SPImporter {
     }
 
     private ArrayList<File> getPluginDirectories() { 
-        var pluginDirectories = new ArrayList<File>();
+        // Why: Cache results if already known.
+        // Attempt to speed up SkyProc if run from Mod Organizer in a Linux machine via Wine.
+        if (pluginDirectories.isEmpty()) {
+            return registerPluginDirectories();
+        }
+        return pluginDirectories;
+    }
+
+    private ArrayList<File> registerPluginDirectories() {
         pluginDirectories.add(getDataPath().toFile());
         pluginDirectories.addAll(includeModManagerDirectoriesIfSpecified(pluginDirectories));
         return pluginDirectories;
@@ -471,7 +481,19 @@ public class SPImporter {
     }
 
     private File findFirstMatchingFile(File directory, String pluginName) {
-        return PathHelper.findFirstMatchingFile(directory, pluginName);
+        // Why: Cache results if already known.
+        // Attempt to speed up SkyProc if run from Mod Organizer in a Linux machine via Wine.
+        var pluginFile = pluginFiles.get(pluginName);
+        if (pluginFile == null) {
+            return registerPluginFile(directory, pluginName);
+        }
+        return pluginFile;
+    }
+
+    private File registerPluginFile(File directory, String pluginName) {
+        var file = PathHelper.findFirstMatchingFile(directory, pluginName);
+        pluginFiles.put(pluginName, file);
+        return file;
     }
     
     /**
