@@ -12,15 +12,17 @@ import lev.LOutFile;
  *
  * @author Justin Swanson
  */
-class ModExporter extends LOutFile {
+public class ModExporter extends LOutFile {
 
     private Mod exportMod;
     private Mod srcMod;
     private MajorRecord srcMajor;
+    private Boolean hasExportErrors;
 
     ModExporter (File path, Mod mod) throws FileNotFoundException {
 	super(path);
 	exportMod = mod;
+        hasExportErrors = false;
     }
 
     public Mod getExportMod() {
@@ -41,5 +43,14 @@ class ModExporter extends LOutFile {
 
     public MajorRecord getSourceMajor() {
 	return srcMajor;
+    }
+
+    ModExporter informFailedExportResult() {
+        hasExportErrors = true;
+        return this;
+    }
+
+    Boolean hasExportErrors() {
+        return hasExportErrors;
     }
 }

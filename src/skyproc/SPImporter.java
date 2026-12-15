@@ -342,7 +342,7 @@ public class SPImporter {
     }
     
     protected File addMod(String pluginName) {
-        return getPluginFilePaths(pluginName).toFile();
+        return getPluginFilePath(pluginName).toFile();
     }
     
     /**
@@ -400,7 +400,7 @@ public class SPImporter {
 
         for (String line : lines) {
             try {
-                RecordFileChannel input = new RecordFileChannel(getPluginFilePaths(line).toString());
+                RecordFileChannel input = new RecordFileChannel(getPluginFilePath(line).toString());
                 ModListing tempListing = new ModListing(line);
                 Mod plugin = new Mod(tempListing, extractHeaderInfo(input));
                 if (plugin.isFlag(Mod.Mod_Flags.MASTER)) {
@@ -444,7 +444,7 @@ public class SPImporter {
         return listing;
     }
 
-    public Path getPluginFilePaths(String pluginName) {        
+    public Path getPluginFilePath(String pluginName) {        
         for (var directory : getPluginDirectories()) {
             var matchingFile = findFirstMatchingFile(directory, pluginName);
             if (matchingFile != null) {
@@ -480,7 +480,11 @@ public class SPImporter {
      * @return The data folder representation as a Path object
      */
     public Path getDataPath() {
-        return Paths.get(this.gameInstallationPath, "Data");
+        final String resolvedInstallationPath = this.gameInstallationPath;
+        if (resolvedInstallationPath == null) {
+            return Path.of("").toAbsolutePath().getParent().getParent();
+        }
+        return Paths.get(resolvedInstallationPath, "Data");
     }
 
     /**
@@ -878,7 +882,7 @@ public class SPImporter {
         }
         SPGlobal.sync(true);
         try {
-            RecordFileChannel input = new RecordFileChannel(getPluginFilePaths(listing.print()).toString());
+            RecordFileChannel input = new RecordFileChannel(getPluginFilePath(listing.print()).toString());
             Mod plugin = new Mod(listing, extractHeaderInfo(input));
             if (SPGlobal.logMods) {
                 SPGlobal.logMod(plugin, header, "Opened filestream to mod: " + listing.print());
@@ -960,7 +964,7 @@ public class SPImporter {
         ArrayList<ModListing> missingMasters = new ArrayList<>();
         for (ModListing master : plugin.getMasters()) {
             try {
-                RecordFileChannel input = new RecordFileChannel(getPluginFilePaths(master.print()).toString());
+                RecordFileChannel input = new RecordFileChannel(getPluginFilePath(master.print()).toString());
                 ModListing tempListing = new ModListing(master.print());
                 Mod masterMod = new Mod(tempListing, extractHeaderInfo(input));
                 if (SPDatabase.getMod(tempListing) == null && SPGlobal.shouldImport(master)) {
@@ -1267,7 +1271,7 @@ public class SPImporter {
     }
     private StringAssetsReader getStringLocationsImporter(Mod plugin, Language l, Files file) throws DataFormatException, IOException {
         String strings = getStringFilePath(plugin, l, file);
-        var pluginPath = this.getPluginFilePaths(plugin.getName()).getParent();
+        var pluginPath = this.getPluginFilePath(plugin.getName()).getParent();
         var stringLocationsImporter = StringLocationsImporterFactory.createImporter(pluginPath, file, strings);
         return stringLocationsImporter.createAssetsReader(plugin, this);
     }

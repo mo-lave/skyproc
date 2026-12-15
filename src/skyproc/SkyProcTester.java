@@ -133,13 +133,14 @@ public class SkyProcTester {
 	return exportPass && idPass;
     }
 
-    private static boolean test(GRUP_TYPE type, ModTestPackage p) throws IOException, BadRecord, BadMod {
+    private boolean test(GRUP_TYPE type, ModTestPackage p) throws IOException, BadRecord, BadMod {
 	System.out.println("Testing " + type + " in " + p.main);
 	SPProgressBarPlug.setStatus("Validating " + type);
 	SPProgressBarPlug.pause(true);
 
 	boolean passed = true;
-	Mod patch = new Mod(new ModListing("Test.esp"));
+        final boolean isMasterPlugin = false;
+	Mod patch = new Mod("Test.esp", isMasterPlugin, p.importList);
 	patch.setFlag(Mod.Mod_Flags.STRING_TABLED, false);
 	patch.addAsOverrides(SPGlobal.getDB().getMod(p.main), type);
 	// Test to see if stream has been prematurely imported
@@ -158,13 +159,9 @@ public class SkyProcTester {
 	    patch.remove(f);
 	}
 	patch.setAuthor("Leviathan1753");
-        for (ModListing depend : p.importList)
-        {
-            patch.addMaster(depend);
-        }
         var dataPath = SPGlobal.getDataPath();
 	try {
-	    patch.export(Paths.get(dataPath, patch.getName()).toFile());
+	    patch.export(importer, Paths.get(dataPath, patch.getName()).toFile());
 	} catch (BadRecord ex) {
 	    SPGlobal.logException(ex);
 	    System.out.println("Record Lengths were off.");
@@ -182,7 +179,7 @@ public class SkyProcTester {
 	return passed;
     }
 
-    private static boolean copyTest() throws IOException, BadRecord {
+    private boolean copyTest() throws IOException, BadRecord {
 	SPProgressBarPlug.pause(true);
 
 	boolean passed = true;
@@ -203,7 +200,7 @@ public class SkyProcTester {
 	    }
 	}
 
-	patch.export(new File(SPGlobal.pathToDataFixed + patch.getName()));
+	patch.export(importer, new File(SPGlobal.pathToDataFixed + patch.getName()));
 	passed = passed && NiftyFunc.validateRecordLengths(SPGlobal.pathToDataFixed + "Test.esp", 10);
 
 	SPProgressBarPlug.pause(false);

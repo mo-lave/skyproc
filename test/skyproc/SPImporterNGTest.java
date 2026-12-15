@@ -113,10 +113,11 @@ public class SPImporterNGTest {
 	return p;
     }
 
-    protected static Mod createPatchedMod(GRUP_TYPE type, SkyProcTester.ModTestPackage p) throws IOException, BadRecord, BadMod {
+    protected Mod createPatchedMod(GRUP_TYPE type, SkyProcTester.ModTestPackage p) throws IOException, BadRecord, BadMod {
 	Mod patch = new Mod(new ModListing("Test.esp"));
 	patch.addAsOverrides(SPDatabase.getMod(p.main), type);
-        patch.export(Paths.get("Validation Files", "ModOrganizerTestInstance", "mods", "TestPatchGenerated", patch.getName()).toFile());
+        var importer = createSPImporter();
+        patch.export(importer, Paths.get("Validation Files", "ModOrganizerTestInstance", "mods", "TestPatchGenerated", patch.getName()));
         return patch;
     }
     

@@ -694,9 +694,8 @@ public class Mod implements Comparable, Iterable<GRUP> {
      * deemed an unacceptable mod format, and is thrown to promote the
      * investigation and elimination of duplicate EDIDs.
      */
-    public Mod export(SPImporter importer) throws IOException, BadRecord {
-        export(importer.getDataPath().toString());
-        return this;
+    public ModExporter export(SPImporter importer) throws IOException, BadRecord {
+        return export(importer, importer.getDataPath());
     }
 
     /**
@@ -710,23 +709,41 @@ public class Mod implements Comparable, Iterable<GRUP> {
      * investigation and elimination of duplicate EDIDs.
      */
     public void export(String path) throws IOException, BadRecord {
+        export(SPImporter.createDefaultImporter(), PathHelper.getPathOf(path));
+    }
+
+    /**
+     * Exports the mod to the path given by the parameter. (You shouldn't
+     * include the mod name in the string)
+     *
+     * @param importer SkyProc instance with customized configuration
+     * @param path
+     * @return The mod exporter
+     * @throws IOException
+     * @throws BadRecord If duplicate EDIDs are found in the mod. This has been
+     * deemed an unacceptable mod format, and is thrown to promote the
+     * investigation and elimination of duplicate EDIDs.
+     */
+    public ModExporter export(SPImporter importer, Path path) throws IOException, BadRecord {
         final String pathToInternalFiles = SPGlobal.pathToInternalFiles;
         File tmp = PathHelper.getPathOf(pathToInternalFiles, "tmp.esp").toFile();
         if (tmp.isFile()) {
             tmp.delete();
         }
-        File dest = PathHelper.getPathOf(path, getName()).toFile();
+        File dest = path.resolve(getName()).toFile();
         File backup = PathHelper.getPathOf(pathToInternalFiles, getName() + ".bak").toFile();
         if (backup.isFile()) {
             backup.delete();
         }
-        export(tmp);
+        var exportResult = export(importer, tmp);
 
         Ln.moveFile(dest, backup, false);
         Ln.moveFile(tmp, dest, false);
+        
+        return exportResult;
     }
     
-    void export(File outPath) throws IOException, BadRecord {
+    ModExporter export(SPImporter importer, File outPath) throws IOException, BadRecord {
         SPGlobal.logMain("Mod Export", "Exporting " + this);
         if (SPGlobal.logging()) {
             SPGlobal.newSyncLog("Export - " + this.getName() + ".txt");
@@ -742,10 +759,10 @@ public class Mod implements Comparable, Iterable<GRUP> {
         addAllModsThatContainedAnyFormIDsUsed();
         SPProgressBarPlug.incrementBar();
 
-        sortMastersToMatchLoadOrder(outPath.toPath());
+        ModExporter out = new ModExporter(outPath, this);
+        sortMastersToMatchLoadOrder(importer, out);
         SPProgressBarPlug.incrementBar();
 
-        ModExporter out = new ModExporter(outPath, this);
         exportHeader(out)
                 .exportGRUPs(grupsToExport, out)
                 .exportOrCleanUpStringsFiles(out)
@@ -758,6 +775,8 @@ public class Mod implements Comparable, Iterable<GRUP> {
             Consistency.export();
         }
         SPProgressBarPlug.incrementBar();
+        
+        return out;
     }
 
     private ArrayList<GRUP> getGrupsToExport() {
@@ -957,14 +976,14 @@ public class Mod implements Comparable, Iterable<GRUP> {
         return SPGlobal.pathToDataFixed + "Strings/" + getNameNoSuffix() + "_" + SPGlobal.language + "." + file;
     }
 
-    void sortMastersToMatchLoadOrder(Path destinationLocation) {
+    void sortMastersToMatchLoadOrder(SPImporter importer, ModExporter exporter) {
         SubList<ModListing, ModListing> sublist = tes.getMasters();
         for (ModListing m : sublist.collection) {
             if (!(m.master || m.falseMaster)) {
                 try {
-                    RecordFileChannel inputChannel = new RecordFileChannel(destinationLocation.resolve(m.print()).toString());
-                    Mod plugin = new Mod(m, extractHeaderInfo(inputChannel)); // sets false master flag for the ModListing
+                    trySetFalseMasterFlagForModListing(importer, m);
                 } catch (Exception e) {
+                    exporter.informFailedExportResult();
                     if (SPGlobal.logging()) {
                         SPGlobal.logSync("Sort Masters", "Could not read mod file: " + m.print() + ", Sorting based on extension.");
                     }
@@ -972,6 +991,15 @@ public class Mod implements Comparable, Iterable<GRUP> {
             }
         }
         sublist.sort();
+    }
+
+    private void trySetFalseMasterFlagForModListing(SPImporter importer, ModListing m) throws Exception {
+        RecordFileChannel inputChannel = new RecordFileChannel(importer.getPluginFilePath(m.print()).toString());
+        Mod _ = setFalseMasterFlagForModListing(m, inputChannel);
+    }
+
+    private static Mod setFalseMasterFlagForModListing(ModListing m, RecordFileChannel inputChannel) throws Exception {
+        return new Mod(m, extractHeaderInfo(inputChannel));
     }
 
     void exportStringsFile(ArrayList<String> list, SubStringPointer.Files file) throws FileNotFoundException, IOException {

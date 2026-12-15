@@ -922,15 +922,17 @@ public class SUMGUI extends JFrame {
 	@Override
 	public void run() {
 	    SPGlobal.logMain("START IMPORT THREAD", "Starting of process thread.");
+            final Mod customPatch = SPGlobal.getGlobalPatch();
 	    try {
+                final SPImporter importer = hook.getSPImporter();
 		if (!imported) {
 		    if (boss) {
 			bossWarning();
-			NiftyFunc.setupMissingPatchFiles(SPGlobal.getGlobalPatch());
-			NiftyFunc.modifyPluginsTxt(SPGlobal.getGlobalPatch());
+			NiftyFunc.setupMissingPatchFiles(customPatch);
+			NiftyFunc.modifyPluginsTxt(customPatch);
 			NiftyFunc.runBOSS(true);
 		    }
-		    SPImporter.importActiveMods(hook.getSPImporter(), hook.importRequests());
+		    SPImporter.importActiveMods(importer, hook.importRequests());
 		    imported();
 		    imported = true;
 		    for (Runnable r : afterImporting) {
@@ -957,13 +959,9 @@ public class SUMGUI extends JFrame {
 			hook.runChangesToPatch();
 
 			try {
-			    // Export your custom patch.
-			    SPGlobal.getGlobalPatch().export();
+			    customPatch.export(importer);
 			} catch (Exception ex) {
-			    // If something goes wrong, show an error message.
-			    SPGlobal.logException(ex);
-			    JOptionPane.showMessageDialog(null, "There was an error exporting the custom patch.\n(" + ex.getMessage() + ")\n\n" + errorMessage);
-			    exitProgram(false, true);
+			    showErrorMessage(ex);
 			}
 
 			if (SPGlobal.logging()) {
@@ -986,14 +984,20 @@ public class SUMGUI extends JFrame {
 		System.err.println(e.toString());
 		SPGlobal.logException(e);
 		JOptionPane.showMessageDialog(null, "There was an exception thrown during program execution: '" + e + "'\n\n" + errorMessage);
+                final boolean hasExceptionOccured = SPGlobal.logging();
 
-		// if exception occurs
-		if (SPGlobal.logging()) {
+		if (hasExceptionOccured) {
 		    SPGlobal.logMain(header, "Closing program after UNSUCCESSFULLY running import/patch.");
 		}
 		exitProgram(false, true);
 	    }
 	}
+
+        private void showErrorMessage(Exception ex) throws HeadlessException {
+            SPGlobal.logException(ex);
+            JOptionPane.showMessageDialog(null, "There was an error exporting the custom patch.\n(" + ex.getMessage() + ")\n\n" + errorMessage);
+            exitProgram(false, true);
+        }
 
 	public void main(String args[]) {
 	    (new Thread(new ProcessingThread())).start();

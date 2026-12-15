@@ -29,9 +29,11 @@ public class ModNGTest {
         Mod mod = new Mod(patchPlugin, false, createMaster());
         
         SPGlobal.setGlobalPatch(mod);
-        mod.export(FakeSPImporter.create());
+        var exporter = mod.export(FakeSPImporter.create());
         
         Assert.assertTrue(patchPluginFile.exists());
+        Assert.assertFalse(exporter.hasExportErrors());
+        
         patchPluginFile.delete();
     }
 
@@ -43,5 +45,19 @@ public class ModNGTest {
     protected ModListing createMaster() {
         var prerequisite = "TestMod.esp";
         return new ModListing(prerequisite);
+    }
+    
+    @Test
+    public void testExport_ModAfterExportReportsError_NonExistentGameinstallationPath() throws Exception {
+        final String patchPlugin = "TestPatch.esp";
+        
+        Mod mod = new Mod(patchPlugin, false, createMaster());
+        
+        SPGlobal.setGlobalPatch(mod);
+        
+        var importer = FakeSPImporter.createDefaultImporter(null, null);
+        var exporter = mod.export(importer);
+        
+        Assert.assertTrue(exporter.hasExportErrors());
     }
 }
