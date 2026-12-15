@@ -39,5 +39,6 @@ nbdist/
 /Validation Files/EmbeddedScriptOut.txt
 /Validation Files/EmbeddedScriptOutLog.txt
 /Validation Files/EmbeddedScriptOutError.txt
+/Files/tmp.esp
 
 # End of https://www.gitignore.io/api/java,netbeans

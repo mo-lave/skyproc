@@ -35,11 +35,17 @@ class SubRecordsDerived extends SubRecords {
     }
 
     public boolean shouldExport(String t) {
-	if (map.containsKey(t)) {
-	    return shouldExport(map.get(t));
-	} else {
-	    return shouldExport(prototype.get(t));
+        // Why: If key represented by variable 'in' is does not exist, map.get(in) will return null.
+        // Therefore, checking for map.contains(in) is not necessary. However, if null values are
+        // permitted, get the mapped value first. map.get(t) != null implies map.containsKey(t)
+        //
+        // Reference: http://web.archive.org/web/20261120033554/https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/Map.html#get%28java.lang.Object%29
+        
+        var value = map.get(t);
+	if (value != null) {
+	    return shouldExport(value);
 	}
+        return shouldExport(prototype.get(t));
     }
 
     @Override
