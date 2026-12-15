@@ -20,6 +20,7 @@ public abstract class Record implements Serializable {
 
     final static HashMap<String, ArrayList<String>> typeLists = new HashMap<>();
     private static int datasize = -1;
+    private String cachedPrimaryType = null;
 
     Record() {
     }
@@ -69,7 +70,14 @@ public abstract class Record implements Serializable {
      * @return The type string associated with record.
      */
     public String getType() {
-	return getTypes().get(0);
+        // Why: Cache results if already known. typeLists is already cached, however,
+        // each getType() call previously invoked getTypes().get(0) every time.
+        // Caching the primary type will help reduce method call overhead.
+        // Attempt to speed up SkyProc if run from Mod Organizer in a Linux machine via Wine.
+        if (cachedPrimaryType == null) {
+            return cachedPrimaryType = getTypes().get(0);
+        }
+        return cachedPrimaryType;
     }
 
     Record getNew() {
