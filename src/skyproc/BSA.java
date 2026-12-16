@@ -20,6 +20,7 @@ import io.airlift.compress.lz4.Lz4Decompressor;
 import java.nio.ByteBuffer;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
@@ -35,6 +36,7 @@ public class BSA {
     static boolean pluginsLoaded = false;
     static boolean overlapDeleted = false;
     static String header = "BSA";
+    static ArrayList<Path> discoveredPotentialFiles = new ArrayList();
     String filePath;
     int offset;
     LFlags archiveFlags;
@@ -318,7 +320,7 @@ public class BSA {
      * @throws DataFormatException
      */
     static public LShrinkArray getUsedFile(String filePath) throws IOException, DataFormatException {
-        File outsideBSA = new File(getPathToData(SPImporter.createDefaultImporter()) + filePath);
+        File outsideBSA = getPathToData(SPImporter.createDefaultImporter()).resolve(filePath).toFile();
         if (outsideBSA.isFile()) {
             SPGlobal.logSpecial(LogTypes.BSA, header, "Loaded from loose files: " + outsideBSA.getPath());
             return new LShrinkArray(outsideBSA);
@@ -525,7 +527,7 @@ public class BSA {
 
             resourceLoadOrder = new ArrayList<>(resources.size());
             for (String s : resources) {
-                File bsaPath = Paths.get(getPathToData(importer), s).toFile();
+                File bsaPath = getPathToData(importer).resolve(s).toFile();
                 if (bsaPath.exists()) {
                     try {
                         if (SPGlobal.logging()) {
@@ -555,8 +557,8 @@ public class BSA {
         }
     }
 
-    private static String getPathToData(SPImporter importer) {
-        return importer.getDataPath().toString();
+    private static Path getPathToData(SPImporter importer) {
+        return importer.getDataPath();
     }
 
     static ArrayList<String> processINIline(String in) {
@@ -846,7 +848,13 @@ public class BSA {
     }
 
     private static File getBSAFile(SPImporter importer, ModListing m) throws IOException {
-        var match = Files.walk(Paths.get(getPathToData(importer)), FileVisitOption.FOLLOW_LINKS)
+        // Why: Improve performance by caching files discovered after a walk on the Data path and reducing IO.
+        if (BSA.discoveredPotentialFiles.isEmpty()) {
+            BSA.discoveredPotentialFiles.addAll(Files.walk(getPathToData(importer), FileVisitOption.FOLLOW_LINKS).toList());
+        }
+        
+        var match = BSA.discoveredPotentialFiles
+                .stream()
                 .filter(p -> p.getFileName().toString().equalsIgnoreCase(Ln.changeFileTypeTo(m.print(), "bsa")))
                 .findFirst();
         
