@@ -144,7 +144,7 @@ public class SPImporterNGTest {
             final String expectedMod = expectedModList.get(i);
             final String actualMod = actualModList.get(i);
             Assert.assertTrue(expectedMod.equalsIgnoreCase(actualMod), String.format("Expected plugin: %s. Actual plugin: %s.", expectedMod, actualMod));
-            if (expectedMod == "TestMod.esp") {
+            if (expectedMod.equals("TestMod.esp")) {
                 break;
             }
         }
@@ -163,12 +163,22 @@ public class SPImporterNGTest {
 
     @Test
     public void testImportMod_ImportsGamePlugin_NoModManagerProfileSpecified() throws Exception {
+        Assert.assertNull(importModToNonModManagedGame("Skyrim.esm"));
+    }
+
+    protected Exception importModToNonModManagedGame(String pluginName) throws BadMod, MissingMaster {
         final String gameInstallationPath = Paths.get("Validation Files", "TestGameInstallation").toString();
         final String modOrganizerProfilePath = null;
         
         var importer = FakeSPImporter.createDefaultImporter(gameInstallationPath, modOrganizerProfilePath);
         
-        importer.importMod(new ModListing("Skyrim.esm", isPluginMaster), 0, importer.getModManagerProfilePath(), true, testGroupType);
+        try {
+            importer.importMod(new ModListing(pluginName, isPluginMaster), 0, importer.getModManagerProfilePath(), true, testGroupType);
+        }
+        catch (BadMod e) {
+            return e;
+        }
+        return null;
     }
 
     @Test
@@ -178,5 +188,14 @@ public class SPImporterNGTest {
         var mod = new Mod(modListing, !isPluginMaster);
         importer.importStringLocations(mod);
         Assert.assertTrue(importer.hasWarnings());
+    }
+    
+    @Test
+    public void testImportMod_ThrowsErrorMessage_PluginFileNotFound() throws Exception {
+        // Why: Skyntinel soon, trust.
+        final String missingPlugin = "Sentinel.esm";
+        
+        var exceptionResult = importModToNonModManagedGame(missingPlugin);
+        Assert.assertEquals(String.format("Mod not found while attempting to import: %s", missingPlugin), exceptionResult.getMessage());
     }
 }

@@ -858,9 +858,8 @@ public class SPImporter {
      * @throws MissingMaster
      */
     static public Mod importMod(ModListing listing, String path, GRUP_TYPE... grup_targets) throws BadMod, MissingMaster {
-        return importMod(new SPImporter(), listing, path, grup_targets);
+        return importMod(SPImporter.createDefaultImporter(), listing, path, grup_targets);
     }
-    
     
     /**
      * Looks for a mod matching the ModListing inside the given path. If
@@ -886,8 +885,10 @@ public class SPImporter {
      * properly located, it imports only GRUPS specified input the parameter.
      *
      * @param listing Mod name and suffix to look for.
+     * @param index Position of the mod in the load order
      * @param path Path to look for the mod data.
      * @param grup_targets An ArrayList of GRUP targets that you wish to import.
+     * @param addtoDb Save the mod for future reference
      * @return A mod with the specified GRUPs imported and ready to be
      * manipulated.
      * @throws BadMod If SkyProc runs into any unexpected data structures, or
@@ -904,47 +905,13 @@ public class SPImporter {
         }
         SPGlobal.sync(true);
         try {
-            RecordFileChannel input = new RecordFileChannel(getPluginFilePath(listing.print()).toString());
-            Mod plugin = new Mod(listing, extractHeaderInfo(input));
-            if (SPGlobal.logMods) {
-                SPGlobal.logMod(plugin, header, "Opened filestream to mod: " + listing.print());
-            }
-            if (SPGlobal.checkMissingMasters) {
-                checkMissingMasters(plugin);
-            }
-            plugin.input = input;
-            if (SPGlobal.streamMode) {
-                plugin.input = input;
-            }
-
-            if (plugin.isFlag(Mod.Mod_Flags.STRING_TABLED)) {
-                importStringLocations(plugin);
-                plugin.openStringStreams(this);
-            }
-
-            GRUPIterator iter = new GRUPIterator(grup_targets, input);
-            while (iter.hasNext()) {
-                String result = iter.loading();
-                SPProgressBarPlug.setStatusNumbered(genStatus(listing) + ": " + result);
-                if (SPGlobal.logMods) {
-                    SPGlobal.logMod(plugin, header, "================== Loading in GRUP " + result + ": ", plugin.getName(), " ===================");
-                }
-                plugin.parseData(result, iter.next());
-                SPGlobal.flush();
-            }
-
-            if (addtoDb) {
-                SPDatabase.add(plugin);
-            }
-
-            if (!SPGlobal.streamMode) {
-                input.close();
-            }
-            SPProgressBarPlug.setStatusNumbered(genStatus(listing) + ": Done");
-
-            return plugin;
+            return tryImportMod(listing, grup_targets, addtoDb);
         } catch (MissingMaster m) {
             throw m;
+        } catch (NullPointerException n) {
+            var exception = new BadMod(String.format("Mod not found while attempting to import: %s", listing.print()));
+            exception.initCause(n);
+            throw exception;
         } catch (Exception e) {
 
             SPGlobal.logError(header, "Exception occured while importing mod : " + path);
@@ -959,6 +926,50 @@ public class SPImporter {
         } finally {
             SPGlobal.sync(false);
         }
+    }
+    
+    private Mod tryImportMod(ModListing listing, GRUP_TYPE[] grup_targets, Boolean addtoDb) throws Exception, MissingMaster {
+        var pluginName = listing.print();
+        
+        RecordFileChannel input = new RecordFileChannel(getPluginFilePath(pluginName).toString());
+        Mod plugin = new Mod(listing, extractHeaderInfo(input));
+        if (SPGlobal.logMods) {
+            SPGlobal.logMod(plugin, header, "Opened filestream to mod: " + pluginName);
+        }
+        if (SPGlobal.checkMissingMasters) {
+            checkMissingMasters(plugin);
+        }
+        plugin.input = input;
+        if (SPGlobal.streamMode) {
+            plugin.input = input;
+        }
+        
+        if (plugin.isFlag(Mod.Mod_Flags.STRING_TABLED)) {
+            importStringLocations(plugin);
+            plugin.openStringStreams(this);
+        }
+        
+        GRUPIterator iter = new GRUPIterator(grup_targets, input);
+        while (iter.hasNext()) {
+            String result = iter.loading();
+            SPProgressBarPlug.setStatusNumbered(genStatus(listing) + ": " + result);
+            if (SPGlobal.logMods) {
+                SPGlobal.logMod(plugin, header, "================== Loading in GRUP " + result + ": ", plugin.getName(), " ===================");
+            }
+            plugin.parseData(result, iter.next());
+            SPGlobal.flush();
+        }
+        
+        if (addtoDb) {
+            SPDatabase.add(plugin);
+        }
+        
+        if (!SPGlobal.streamMode) {
+            input.close();
+        }
+        SPProgressBarPlug.setStatusNumbered(genStatus(listing) + ": Done");
+        
+        return plugin;
     }
 
     /**
