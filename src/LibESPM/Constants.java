@@ -1,5 +1,8 @@
 package LibESPM;
 
+/**
+ * @deprecated Use GameID
+ */
 public class Constants {
     public static final int GAME_ID_OBLIVION = 0;
     public static final int GAME_ID_MORROWIND = 2;

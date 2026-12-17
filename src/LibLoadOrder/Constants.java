@@ -1,5 +1,8 @@
 package LibLoadOrder;
 
+/**
+ * @deprecated Use LibLOConstant
+ */
 public class Constants {
     public static final int LIBLO_GAME_TES3 = 1;
     public static final int LIBLO_GAME_TES4 = 2;

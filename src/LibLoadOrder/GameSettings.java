@@ -6,8 +6,8 @@ import java.util.Arrays;
 import java.util.List;
 
 public class GameSettings {
-    private int id;
-    private int loMethod;
+    private LibLOConstant constantID;
+    private LibLOConstant loMethod;
     String masterFile;
     String appdataFolderName;
     String pluginsFolderName;
@@ -17,64 +17,67 @@ public class GameSettings {
     String loadorderPath;
 
     public GameSettings(int id, String gamePath, String localPath) {
-        this.id = id;
+        
+        this.constantID = List.of(LibLOConstant.values())
+                .stream()
+                .filter(c -> c.getNumVal() == id)
+                .findFirst()
+                .get();
+        
         this.gamePath = gamePath;
 
-        if(id == Constants.LIBLO_GAME_TES3) {
-            loMethod = Constants.LIBLO_METHOD_TIMESTAMP;
-            masterFile = "Morrowind.esm";
-
-            appdataFolderName = "";
-            pluginsFolderName = "Data Files";
-            pluginsFileName = "Morrowind.ini";
-        }
-        else if(id == Constants.LIBLO_GAME_TES4) {
-            loMethod = Constants.LIBLO_METHOD_TIMESTAMP;
-            masterFile = "Oblivion.esm";
-
-            appdataFolderName = "Oblivion";
-            pluginsFolderName = "Data";
-            pluginsFileName = "plugins.txt";
-        }
-        else if(id == Constants.LIBLO_GAME_TES5) {
-            loMethod = Constants.LIBLO_METHOD_TEXTFILE;
-            masterFile = "Skyrim.esm";
-
-            appdataFolderName = "Skyrim";
-            pluginsFolderName = "Data";
-            pluginsFileName = "plugins.txt";
-        }
-        else if(id == Constants.LIBLO_GAME_TES5SE) {
-            loMethod = Constants.LIBLO_METHOD_ASTERISK;
-            masterFile = "Skyrim.esm";
-
-            appdataFolderName = "Skyrim Special Edition";
-            pluginsFolderName = "Data";
-            pluginsFileName = "plugins.txt";
-        }
-        else if(id == Constants.LIBLO_GAME_FO3) {
-            loMethod = Constants.LIBLO_METHOD_TIMESTAMP;
-            masterFile = "Fallout3.esm";
-
-            appdataFolderName = "Fallout3";
-            pluginsFolderName = "Data";
-            pluginsFileName = "plugins.txt";
-        }
-        else if(id == Constants.LIBLO_GAME_FNV) {
-            loMethod = Constants.LIBLO_METHOD_TIMESTAMP;
-            masterFile = "FalloutNV.esm";
-
-            appdataFolderName = "FalloutNV";
-            pluginsFolderName = "Data";
-            pluginsFileName = "plugins.txt";
-        }
-        else if(id == Constants.LIBLO_GAME_FO4) {
-            loMethod = Constants.LIBLO_METHOD_ASTERISK;
-            masterFile = "Fallout4.esm";
-
-            appdataFolderName = "Fallout4";
-            pluginsFolderName = "Data";
-            pluginsFileName = "plugins.txt";
+        if(null != constantID) switch (constantID) {
+            case LIBLO_GAME_TES3:
+                loMethod = LibLOConstant.LIBLO_METHOD_TIMESTAMP;
+                masterFile = "Morrowind.esm";
+                appdataFolderName = "";
+                pluginsFolderName = "Data Files";
+                pluginsFileName = "Morrowind.ini";
+                break;
+            case LIBLO_GAME_TES4:
+                loMethod = LibLOConstant.LIBLO_METHOD_TIMESTAMP;
+                masterFile = "Oblivion.esm";
+                appdataFolderName = "Oblivion";
+                pluginsFolderName = "Data";
+                pluginsFileName = "plugins.txt";
+                break;
+            case LIBLO_GAME_TES5:
+                loMethod = LibLOConstant.LIBLO_METHOD_TEXTFILE;
+                masterFile = "Skyrim.esm";
+                appdataFolderName = "Skyrim";
+                pluginsFolderName = "Data";
+                pluginsFileName = "plugins.txt";
+                break;
+            case LIBLO_GAME_TES5SE:
+                loMethod = LibLOConstant.LIBLO_METHOD_ASTERISK;
+                masterFile = "Skyrim.esm";
+                appdataFolderName = "Skyrim Special Edition";
+                pluginsFolderName = "Data";
+                pluginsFileName = "plugins.txt";
+                break;
+            case LIBLO_GAME_FO3:
+                loMethod = LibLOConstant.LIBLO_METHOD_TIMESTAMP;
+                masterFile = "Fallout3.esm";
+                appdataFolderName = "Fallout3";
+                pluginsFolderName = "Data";
+                pluginsFileName = "plugins.txt";
+                break;
+            case LIBLO_GAME_FNV:
+                loMethod = LibLOConstant.LIBLO_METHOD_TIMESTAMP;
+                masterFile = "FalloutNV.esm";
+                appdataFolderName = "FalloutNV";
+                pluginsFolderName = "Data";
+                pluginsFileName = "plugins.txt";
+                break;
+            case LIBLO_GAME_FO4:
+                loMethod = LibLOConstant.LIBLO_METHOD_ASTERISK;
+                masterFile = "Fallout4.esm";
+                appdataFolderName = "Fallout4";
+                pluginsFolderName = "Data";
+                pluginsFileName = "plugins.txt";
+                break;
+            default:
+                break;
         }
 
         if (localPath.isEmpty())
@@ -92,16 +95,19 @@ public class GameSettings {
     }
 
     public int getId() {
-        return id;
+        return constantID.getNumVal();
     }
 
     public int getLibespmId() {
-        if(id == Constants.LIBLO_GAME_TES3) {
-            return LibESPM.Constants.GAME_ID_MORROWIND;
-        } else if(id == Constants.LIBLO_GAME_TES4) {
-            return LibESPM.Constants.GAME_ID_OBLIVION;
-        } else {
-            return LibESPM.Constants.GAME_ID_SKYRIM;
+        if(null == constantID) {
+            return LibESPM.GameID.GAME_ID_SKYRIM.getNumVal();
+        } else switch (constantID) {
+            case LIBLO_GAME_TES3:
+                return LibESPM.GameID.GAME_ID_MORROWIND.getNumVal();
+            case LIBLO_GAME_TES4:
+                return LibESPM.GameID.GAME_ID_OBLIVION.getNumVal();
+            default:
+                return LibESPM.GameID.GAME_ID_SKYRIM.getNumVal();
         }
     }
 
@@ -110,14 +116,18 @@ public class GameSettings {
     }
 
     public int getLoadOrderMethod() {
-        return loMethod;
+        return loMethod.getNumVal();
     }
 
     public List<String> getImplicitlyActivePlugins() {
-        return switch (id) {
-            case Constants.LIBLO_GAME_TES5 -> Arrays.asList(masterFile, "Update.esm");
-            case Constants.LIBLO_GAME_FO4 -> Arrays.asList(masterFile, "DLCRobot.esm","DLCworkshop01.esm","DLCCoast.esm","DLCworkshop02.esm","DLCworkshop03.esm","DLCNukaWorld.esm");
-            case Constants.LIBLO_GAME_TES5SE -> Arrays.asList(masterFile, "Update.esm","Dawnguard.esm","HearthFires.esm","Dragonborn.esm");
+        
+        var tes5SEimplicitlyActivePlugins = Arrays.asList(masterFile, "Update.esm","Dawnguard.esm","HearthFires.esm","Dragonborn.esm");
+        
+        return switch (this.constantID) {
+            case LibLOConstant.LIBLO_GAME_TES5 -> Arrays.asList(masterFile, "Update.esm");
+            case LibLOConstant.LIBLO_GAME_FO4 -> Arrays.asList(masterFile, "DLCRobot.esm","DLCworkshop01.esm","DLCCoast.esm","DLCworkshop02.esm","DLCworkshop03.esm","DLCNukaWorld.esm");
+            case LibLOConstant.LIBLO_GAME_TES5SE -> tes5SEimplicitlyActivePlugins;
+            case LibLOConstant.LIBLO_GAME_TES5AE -> tes5SEimplicitlyActivePlugins;
             default -> new ArrayList<>();
         };
     }
@@ -140,10 +150,7 @@ public class GameSettings {
     }
 
     private void initPaths(String localPath) {
-        /*if(id == Constants.LIBLO_GAME_TES4 && new File(gamePath, "Oblivion.ini").exists()) {
-            String iniContent = new File();
-        }*/
-        if (id == Constants.LIBLO_GAME_TES3) {
+        if (constantID == LibLOConstant.LIBLO_GAME_TES3) {
             pluginsPath = new File(gamePath, pluginsFileName).getPath();
         }
         else {

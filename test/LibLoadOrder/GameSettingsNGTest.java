@@ -20,10 +20,7 @@ public class GameSettingsNGTest {
 
     @Test
     public void testImplicitlyActivePlugins_CorrectNameCasing() {
-        System.out.println("getImplicitlyActivePlugins");
-        GameSettings instance = new GameSettings(Constants.LIBLO_GAME_TES5SE, "", "");
-        List expResult = null;
-        List result = instance.getImplicitlyActivePlugins();
+        GameSettings instance = new GameSettings(LibLOConstant.LIBLO_GAME_TES5SE.getNumVal(), "", "");
         assertListContains(instance.getImplicitlyActivePlugins(), (p) -> p.equals("HearthFires.esm"), "Case-sensitive plugin name not found");
     }
     
