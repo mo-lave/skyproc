@@ -20,10 +20,14 @@ import lev.gui.*;
 import skyproc.SPGlobal.Language;
 import skyproc.*;
 import skyproc.exceptions.BadRecord;
+import skyproc.unifiedManagement.ConfigurableSkyProcUnifiedManager;
 
 /**
  * SUM - SkyProc Unified Manager<br> This is the main program that hooks
  * together various SkyProc patchers and streamlines their patching processing.
+ * 
+ * SUMprogram is retained for backwards compatibility with LE and SE patchers.
+ * It is recommended to use skyproc.unifiedManagement.ConfigurableSkyprocUnifiedManager to support mod managers.
  *
  * @author Justin Swanson
  */
@@ -35,7 +39,7 @@ public class SUMprogram implements SUM {
         }
     }
 
-    private final SPImporter importer;
+    protected final SPImporter importer;
 
     public SUMprogram(String modManagerProfilePath) {
         this.importer = new SUMProgramImporter(Paths.get(SPGlobal.getDataPath(), "..").toString(), modManagerProfilePath);
@@ -364,7 +368,6 @@ public class SUMprogram implements SUM {
 	throw new UnsupportedOperationException("Not supported yet.");
     }
 
-    @Override
     public SPImporter getSPImporter() {
         return this.importer;
     }

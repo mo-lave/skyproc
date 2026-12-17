@@ -196,9 +196,4 @@ public class SUMMergerProgram implements SUM {
 	remove.remove(SPGlobal.getGlobalPatch());
 	NiftyFunc.modifyPluginsTxt(add, remove);
     }
-
-    @Override
-    public SPImporter getSPImporter() {
-        return new SPImporter();
-    }
 }

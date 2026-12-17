@@ -12,10 +12,10 @@ import lev.gui.LSaveFile;
 import skyproc.GRUP_TYPE;
 import skyproc.Mod;
 import skyproc.ModListing;
-import skyproc.SPImporter;
 
 /**
  * Interface that allows your SkyProc program to be automatically detected and loaded into SkyProc Unified Manager.
+ * Extend your program from skyproc.unifiedManagement.IConfigurableSkyprocUnifiedManager to support mod managers.
  * @author Justin Swanson
  */
 public interface SUM {
@@ -125,11 +125,7 @@ public interface SUM {
      * @return The preferred header color for your mod.
      */
     public Color getHeaderColor();
-    /**
-     *
-     * @return The configureable SkyProc importer instance. Program arguments are stored here.
-     */
-    public SPImporter getSPImporter();
+    
     /**
      * Custom code to determine if a patch is needed (in addition to the normal SUM patch needed rules).
      * @return Whether or not your program requires a patch.
