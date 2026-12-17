@@ -19,8 +19,8 @@ public enum LibLOConstant {
     LIBLO_GAME_FNV(5),
     LIBLO_GAME_FO4(6),
     LIBLO_GAME_TES5SE(7),
-    LIBLO_GAME_TES5AE(11),
-    LIBLO_GAME_TES6(12),
+    LIBLO_GAME_TES5AE,
+    LIBLO_GAME_TES6,
 
     LIBLO_METHOD_TIMESTAMP(8),
     LIBLO_METHOD_TEXTFILE(9),
@@ -28,10 +28,27 @@ public enum LibLOConstant {
     
     // Reference: http://web.archive.org/web/20240904005552/https://stackoverflow.com/questions/8811815/is-it-possible-to-assign-numeric-value-to-an-enum-in-java
     
-    private final int constantVal;
+    private int constantVal = 0;
+    private static int nextValue = 0; 
+    
+    LibLOConstant() {
+        setValueAutomatic();
+    }
+
+    private void setValueAutomatic() {
+        constantVal = LibLOConstant.nextValue;
+        LibLOConstant.nextValue++;
+    }
     
     LibLOConstant(int constantVal) {
+        setValueSpecific(constantVal);
+    }
+
+    private void setValueSpecific(int constantVal) {
         this.constantVal = constantVal;
+        if (constantVal >= LibLOConstant.nextValue) {
+            LibLOConstant.nextValue = constantVal + 1;
+        }
     }
     
     public int getNumVal() {
