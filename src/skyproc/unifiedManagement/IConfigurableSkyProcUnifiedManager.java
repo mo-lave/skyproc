@@ -12,7 +12,7 @@ import skyproc.gui.SUM;
  * Extend this interface to support mod managers.
  * @author mo-lave
  */
-public interface IConfigurableSkyprocUnifiedManager extends SUM {
+public interface IConfigurableSkyProcUnifiedManager extends SUM {
     /**
      *
      * @return The configurable SkyProc importer instance. Program arguments are stored here.

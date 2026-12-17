@@ -28,7 +28,7 @@ import skyproc.SPGlobal.Language;
 import skyproc.*;
 import skyproc.exceptions.MissingMaster;
 import skyproc.unifiedManagement.ConfigurableSkyProcUnifiedManager;
-import skyproc.unifiedManagement.IConfigurableSkyprocUnifiedManager;
+import skyproc.unifiedManagement.IConfigurableSkyProcUnifiedManager;
 
 /**
  * The standard GUI setup used in SUM. This can be used to create GUIs that
@@ -67,7 +67,7 @@ public class SUMGUI extends JFrame {
     static final Color lightGray = new Color(190, 190, 190);
     static final Color darkGray = new Color(110, 110, 110);
     static final Color lightred = Color.red;
-    static IConfigurableSkyprocUnifiedManager hook;
+    static IConfigurableSkyProcUnifiedManager hook;
     static final String header = "SUM";
     /**
      * Import/Export background thread is stored here for access.
@@ -375,12 +375,12 @@ public class SUMGUI extends JFrame {
     }
 
     /**
-     * Opens and hooks onto a program that implements the SUM interface.
+     * Opens and hooks onto a program that implements the IConfigurableSkyProcUnifiedManager interface.
      *
      * @param hook Program to open and hook to
      * @param mainArgs Pass the main String args from your main function here
      */
-    public static void open(final IConfigurableSkyprocUnifiedManager hook, String[] mainArgs) {
+    public static void open(final IConfigurableSkyProcUnifiedManager hook, String[] mainArgs) {
 	handleArgs(mainArgs);
 
 	loadBlockedMods("Files/BlockList.txt");

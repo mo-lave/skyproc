@@ -27,7 +27,7 @@ import skyproc.gui.SUMprogram;
  *
  * @author mo-lave
  */
-public class ConfigurableSkyProcUnifiedManager implements IConfigurableSkyprocUnifiedManager {
+public class ConfigurableSkyProcUnifiedManager implements IConfigurableSkyProcUnifiedManager {
 
     // Skyrim AE-compatible patchers
     private SUMprogram aeCompatibleProgram = null;
