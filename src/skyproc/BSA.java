@@ -821,7 +821,7 @@ public class BSA {
         try {
             File bsaFile = getBSAFile(importer, m);
             
-            if (bsaFile == null && SPGlobal.logging()) {
+            if (bsaFile == null) {
                 if (SPGlobal.logging())
                 {
                     SPGlobal.logSpecial(LogTypes.BSA, header, "  BSA skipped because it didn't exist: " + bsaFile);
