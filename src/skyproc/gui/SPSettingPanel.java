@@ -60,7 +60,7 @@ public abstract class SPSettingPanel extends LPanel {
     public SPSettingPanel(SPMainMenuPanel parent_, String title, Color headerColor) {
 	super(SUMGUI.fullDimensions);
 	parent = parent_;
-	header = new LLabel(title, SUMGUI.SUMmainFont, headerColor);
+	header = new LLabel(title, FontHelper.getFontWithNormalizedSize(SUMGUI.SUMmainFont, 20), headerColor);
     }
 
     /**

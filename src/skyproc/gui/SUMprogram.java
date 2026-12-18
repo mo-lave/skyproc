@@ -45,7 +45,7 @@ public class SUMprogram implements SUM {
         this.importer = new SUMProgramImporter(Paths.get(SPGlobal.getDataPath(), "..").toString(), modManagerProfilePath);
     }
 
-    String version = "1.3.3";
+    String version = "1.4.0";
     ArrayList<String> exclude = new ArrayList<>(2);
     ArrayList<PatcherLink> links = new ArrayList<>();
     ArrayList<File> blockedLinks = new ArrayList<>();
@@ -519,7 +519,7 @@ public class SUMprogram implements SUM {
 		}
 	    }
 	    if (logo == null) {
-		title = new LLabel(hook.getName(), SUMGUI.SUMmainFont.deriveFont((float) 25), hook.getHeaderColor());
+		title = new LLabel(hook.getName(), SUMGUI.SUMmainFont.deriveFont((float) 50), hook.getHeaderColor());
 		title.addShadow();
 		using = title;
 		add(title);
