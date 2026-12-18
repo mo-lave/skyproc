@@ -1097,6 +1097,16 @@ public class Mod implements Comparable, Iterable<GRUP> {
     }
 
     /**
+     * Returns form version. Skyrim AE mods should return 44, LE aka Oldrim mods
+     * should return 43
+     * 
+     * @return The mod's form version
+     */
+    public int getFormVersion() {
+        return tes.getFormVersion();
+    }
+
+    /**
      * Sets the given flag in the mod. <br> <br> An example of using this
      * function to set its master flag is as follows: <br>
      * myMod.setFlag(Mod_Flags.MASTER, true);
@@ -1596,7 +1606,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
     // Internal Classes
     static class TES4 extends Record {
 
-        private final static byte[] defaultINTV = Ln.parseHexString("C5 26 01 00", 4);
+        private final int SKYRIM_SE_AE_FORM_VERSION = 44;
         static final SubPrototype TES4proto = new SubPrototype() {
             @Override
             protected void addRecords() {
@@ -1614,7 +1624,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
         private LFlags flags = new LFlags(4);
         private int fluff1 = 0;
         private int fluff2 = 0;
-        private int fluff3 = 0;
+        private int formVersion = SKYRIM_SE_AE_FORM_VERSION;
 
         TES4() {
         }
@@ -1630,7 +1640,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
             flags.set(in.extract(4));
             fluff1 = Ln.arrayToInt(in.extractInts(4));
             fluff2 = Ln.arrayToInt(in.extractInts(4));
-            fluff3 = Ln.arrayToInt(in.extractInts(4));
+            formVersion = Ln.arrayToInt(in.extractInts(4));
             subRecords.importSubRecords(in, srcMod);
         }
 
@@ -1655,7 +1665,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
             out.write(flags.export(), 4);
             out.write(fluff1);
             out.write(fluff2);
-            out.write(fluff3);
+            out.write(formVersion);
             subRecords.export(out);
         }
 
@@ -1722,6 +1732,10 @@ public class Mod implements Comparable, Iterable<GRUP> {
         @Override
         public String print() {
             return toString();
+        }
+
+        private int getFormVersion() {
+            return formVersion;
         }
     }
 

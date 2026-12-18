@@ -198,4 +198,16 @@ public class SPImporterNGTest {
         var exceptionResult = importModToNonModManagedGame(missingPlugin);
         Assert.assertEquals(String.format("Mod not found while attempting to import: %s", missingPlugin), exceptionResult.getMessage());
     }
+
+    @Test
+    public void testGetPatchFormVersion_SkyrimSEAE() throws Exception {
+        var importer = importMasterAndPluginUnderTest("TestMod.esp", !isPluginMaster, "Skyrim.esm", "Update.esm", "Dawnguard.esm", "HearthFires.esm", "Dragonborn.esm");
+	Mod patch = new Mod(new ModListing("Test.esp"));
+        patch.export(importer, Paths.get("Validation Files", "ModOrganizerTestInstance", "mods", "TestPatchGenerated", patch.getName()));
+        var header = patch.getFormVersion();
+        
+        final int skyrimAESEFormVersion = 44;
+        
+        Assert.assertEquals(header, skyrimAESEFormVersion);
+    }
 }
