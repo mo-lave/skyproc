@@ -28,7 +28,7 @@ public class GRUP<T extends MajorRecord> extends SubRecord implements Iterable<T
     Map<String, T> edidRecords = new HashMap<>();
     T prototype;
 
-    GRUP(T prototype) {
+    public GRUP(T prototype) {
 	this.prototype = prototype;
 	contained = Ln.toByteArray(prototype.getType());
     }

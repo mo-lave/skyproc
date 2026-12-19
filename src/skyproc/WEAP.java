@@ -557,7 +557,7 @@ public class WEAP extends MajorRecordDescription {
     }
 
     // Common Functions
-    WEAP() {
+    public WEAP() {
 	super();
 	subRecords.setPrototype(WEAPproto);
     }

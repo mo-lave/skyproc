@@ -111,7 +111,7 @@ public class Mod implements Comparable, Iterable<GRUP> {
         }
     }
 
-    void addGRUP(MajorRecord r) {
+    public void addGRUP(MajorRecord r) {
         GRUPs.put(GRUP_TYPE.valueOf(r.getType()), new GRUP(r));
     }
 
