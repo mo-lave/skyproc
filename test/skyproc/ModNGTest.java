@@ -8,6 +8,7 @@ import java.io.File;
 import java.nio.file.Path;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import skyproc.Mod.HEDR;
 import skyproc.directoryHelpers.PathHelper;
 
 /**
@@ -59,5 +60,14 @@ public class ModNGTest {
         var exporter = mod.export(importer);
         
         Assert.assertTrue(exporter.hasExportErrors());
+    }
+    
+    @Test
+    public void testHEDR_Version_1_7() throws Exception {
+        // Why: HEDR version is 0.94 for older files, 1.7 for more recent ones.
+        // LOOT will show a warning for version 0.94 headers
+        // Reference: http://web.archive.org/web/20250418112341/https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/TES4
+        var header = new HEDR();
+        Assert.assertEquals(header.getVersion(), 1.70, 0.001);
     }
 }

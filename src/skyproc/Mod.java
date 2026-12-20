@@ -2,6 +2,7 @@ package skyproc;
 
 import java.io.*;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Stream;
@@ -1794,9 +1795,16 @@ public class Mod implements Comparable, Iterable<GRUP> {
         }
 
         final public void clear() {
-            version = Ln.parseHexString("D7 A3 70 3F", 4);
+            version = setHeaderVersion();
             numRecords = 0;
             nextID = firstAvailableID;
+        }
+
+        private byte[] setHeaderVersion() {
+            final var headerVersion = 1.7f;
+            var versionByteBuffer = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN);
+            var versionFloatBuffer = versionByteBuffer.asFloatBuffer().put(headerVersion);
+            return versionByteBuffer.array();
         }
 
         @Override
@@ -1812,6 +1820,13 @@ public class Mod implements Comparable, Iterable<GRUP> {
         @Override
         ArrayList<String> getTypes() {
             return Record.getTypeList("HEDR");
+        }
+        
+        public float getVersion() {
+            return ByteBuffer.wrap(version)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .asFloatBuffer()
+                    .get();
         }
     }
 
